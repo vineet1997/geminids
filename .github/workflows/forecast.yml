@@ -1,0 +1,43 @@
+name: Refresh Geminids forecast
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '42 5,11,17,23 12-15 12 *'
+permissions:
+  contents: write
+concurrency: geminids-forecast
+jobs:
+  forecast:
+    if: vars.REFRESH_GEMINIDS == '1' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - id: event
+        run: |
+          if [[ $(date -u +%Y%m) == 202612 && $(date -u +%d) -ge 12 && $(date -u +%d) -le 15 ]]; then
+            echo "active=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.event.outputs.active == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.event.outputs.active == 'yes'
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        if: steps.event.outputs.active == 'yes'
+        with:
+          python-version: '3.12'
+      - if: steps.event.outputs.active == 'yes'
+        run: |
+          python -m pip install -r scripts/requirements.txt
+          npm ci
+          npm run data
+          npm test
+          npm run build
+          git add -A -- public/data/forecast.json 'public/data/wx-*.bin'
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Refresh observing forecasts for December 2026"
+            git push
+          fi

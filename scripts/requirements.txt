@@ -1,0 +1,4 @@
+eccodes==2.50.1
+numpy==2.5.5
+requests==2.34.2
+shapely==2.2.0

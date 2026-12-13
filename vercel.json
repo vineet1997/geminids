@@ -1,0 +1,19 @@
+{
+  "buildCommand": "npm run test && npm run build",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/data/forecast.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
+}

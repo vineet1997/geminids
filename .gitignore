@@ -1,0 +1,22 @@
+node_modules
+.venv
+.uv
+.env*
+.cache
+dist
+*.log
+__pycache__
+.vercel
+.npm
+.ruff_cache
+*.tmp
+public/data/local/
+# Local design studies and review exports, outside the shipping app
+/design/
+/design-brief.html
+/design-review.html
+# Locally supplied artwork, excluded from public source
+/public/brands/airbnb.png
+*.pem
+*.key
+.npmrc

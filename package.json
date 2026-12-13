@@ -1,0 +1,37 @@
+{
+  "name": "geminids-india",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "packets": "tsx scripts/packets.mjs",
+    "predev": "npm run packets",
+    "pretest": "npm run packets",
+    "prebuild": "npm run packets",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
+    "preview": "vite preview",
+    "data": "python scripts/data.py"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.2.5",
+    "@fontsource-variable/space-grotesk": "^5.2.5",
+    "@fontsource/newsreader": "^5.3.1",
+    "@mapbox/vector-tile": "^2.0.4",
+    "astronomy-engine": "^2.1.19",
+    "leaflet": "^1.9.4",
+    "lucide": "^0.575.0",
+    "pbf": "^4.0.1"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/leaflet": "^1.9.19",
+    "@types/node": "^24.0.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0"
+  }
+}

@@ -1,0 +1,14 @@
+.cache
+.venv
+.npm
+.ruff_cache
+.uv
+node_modules
+dist
+public/data/local
+.env*
+__pycache__
+design
+design-brief.html
+design-review.html
+public/brands/airbnb.png
