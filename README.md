@@ -46,6 +46,23 @@ Deploy **only this directory** as the project, or serve the contents of **dist/*
 
 For Vercel, use the included vercel.json and set the project root to the folder containing package.json. Add the chosen subdomain in the hosting dashboard, apply its specified DNS record and verify HTTPS. Test the root page, a share link, /social.png and /data/forecast.json from outside the signed-in account. The social image shows the 2025 skyglow baseline so it remains meaningful across forecast runs. Regenerate it with `npx tsx scripts/social.ts` on a machine with Arial or DejaVu Sans.
 
+## Reading Web Analytics
+
+In Vercel, open **Analytics → Pages** for the production project. Each label counts the first time a screen is reached in one page load. These are internal names for screens in the single-page guide. They do not change the URL people share.
+
+| Question | Pages to compare |
+| --- | --- |
+| Do people get to town search? | `/story` is the optional opening. `/` appears when search is visible, including visits that bypass the film. |
+| Do they get an answer? | Compare `/local-sky` with `/`. Check `/forecast/paused` and `/forecast/unavailable` separately. |
+| Can they find better skies? | `/compare` shows options. `/compare/no-improvement` and `/compare/unavailable` distinguish a valid empty result from a loading failure. |
+| Which plan do they explore? | `/plan/home` and `/plan/travel` can both be reached in one visit. |
+| Do they seek more help? | `/how-to-watch` and `/invitation-preview` count viewing the guide and drafting an invitation. |
+| Do they use the full atlas or detailed planner? | `/map.html` and `/planner.html` count each document load. |
+
+Use the same time range for comparisons. Counts show reach, not a linked sequence per person. Reloads can count again. A preview cannot tell us whether a message was sent or someone went outdoors.
+
+[Screen measurement](src/analytics.ts) runs only on Vercel production builds. It disables automatic navigation tracking and uses fixed names. No search terms, GPS, pins, travel providers, URL parameters, invitation contents or user IDs are passed by the app. The app skips measurement for Do Not Track, Global Privacy Control and detailed referrers. [Vercel](https://vercel.com/docs/analytics/privacy-policy) also processes standard traffic information such as device, referring site and approximate geography. Hosting requests for regional data are separate from analytics. No paid custom events are used.
+
 ## Refresh the forecasts
 
 Use Python 3.12 in an activated virtual environment.

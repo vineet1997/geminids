@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import { existsSync } from "node:fs";
 export default defineConfig({
   define: {
+    "import.meta.env.VITE_DEPLOY_ENV": JSON.stringify(
+      process.env.VERCEL_ENV || "local",
+    ),
     __LOCAL_AIRBNB_MARK__: existsSync("public/brands/airbnb.png"),
   },
   build: {

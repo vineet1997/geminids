@@ -1,4 +1,5 @@
 import "./style.css";
+import { showScreen } from "./analytics";
 import L from "leaflet";
 import { icon, paint, provider, type Glyph } from "./icons";
 import {
@@ -771,6 +772,7 @@ async function start() {
   document.fonts.ready.then(() => view.drawLabels());
   $("loading").hidden = true;
 }
+showScreen("atlas");
 start().catch((e) => {
   console.error(e);
   $("loading").innerHTML =

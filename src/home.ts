@@ -1,4 +1,5 @@
 import { icon } from "./icons";
+import { showScreen } from "./analytics";
 import "@fontsource-variable/manrope/wght.css";
 import "./home.css";
 import { extra, get, type Place } from "./data";
@@ -39,6 +40,7 @@ import {
 
 if (new URLSearchParams(location.hash.slice(1)).has("lat"))
   location.replace("/map.html" + location.hash);
+else showScreen("planner");
 const app = document.querySelector<HTMLElement>("#app")!;
 const dialog = document.createElement("dialog");
 document.body.append(dialog);

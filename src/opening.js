@@ -1,5 +1,5 @@
 // Motion is optional. Returning visitors can reopen the story from the masthead.
-export function opening(sky) {
+export function opening(sky, showScreen) {
   const dialog = document.getElementById("opening");
   const beats = [...dialog.querySelectorAll("section")];
   const next = dialog.querySelector("#advance"),
@@ -54,6 +54,7 @@ export function opening(sky) {
     show(0);
     dialog.showModal();
     dialog.focus({ preventScroll: true });
+    showScreen("story");
     try {
       sessionStorage.setItem(key, "seen");
     } catch {}
@@ -66,6 +67,7 @@ export function opening(sky) {
     sky.hold(false);
     sky.restart();
     document.querySelector("#panel h1")?.focus({ preventScroll: true });
+    showScreen("start");
   }
   next.onclick = () => show(part + 1);
   pause.onclick = () => {
@@ -97,4 +99,5 @@ export function opening(sky) {
     !location.hash
   )
     begin();
+  else showScreen("start");
 }

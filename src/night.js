@@ -1,4 +1,5 @@
 import "./night.css";
+import { showScreen } from "./analytics";
 import { get, extra } from "./data";
 import { inside, rating, timeUTC } from "./model";
 import {
@@ -14,8 +15,8 @@ import {
 } from "./point";
 import { homePlan, travel, status } from "./journey.js";
 import { radius } from "./travel-scan.mjs";
-if (new URLSearchParams(location.hash.slice(1)).has("lat"))
-  location.replace("/map.html" + location.hash);
+const redirectToMap = new URLSearchParams(location.hash.slice(1)).has("lat");
+if (redirectToMap) location.replace("/map.html" + location.hash);
 import { travelLinks } from "./travel-links.mjs";
 import { createAtlas } from "./night-atlas.js";
 import { startSky } from "./landscape.js";
@@ -313,7 +314,7 @@ function welcome() {
  <p>Each December, Earth crosses a trail of asteroid dust. A single grain can draw a streak across the sky. We call this shower the Geminids.</p>
  <p>For each hour we check cloud, haze, visibility, sky glow, moonlight, twilight and the shower’s height. We show the lower of two forecast scores. Even a perfect sky can’t guarantee a sighting.</p>
  <small>NOAA · ECMWF · 2025 Lorenz light atlas</small>
- <p>Search a town, type coordinates or use GPS. We load regional tiles. Your exact location stays on your device.</p></div>`;
+ <p>We load regional sky data. Your exact location stays on this device. We use Vercel Analytics to count which screens people reach. These counts exclude search text, coordinates and invitation text.</p></div>`;
 }
 function resources(town, area) {
   const { maps, airbnb, hotels } = travelLinks(
@@ -568,6 +569,7 @@ function render(adjusting = false) {
   }
   panel.querySelector("h1").focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  if (page !== "start" && !redirectToMap) showScreen(page);
 }
 
 const el = (id) => document.getElementById(id);
@@ -917,4 +919,4 @@ document.addEventListener("click", async (e) => {
 });
 stack[0] = state;
 render();
-opening(sky);
+if (!redirectToMap) opening(sky, showScreen);
