@@ -61,7 +61,17 @@ The program checks successive six-hour cycles separately for each product. It re
 
 `npm run dev`, `npm test` and `npm run build` regenerate small regional files from the same grids as the full map via `scripts/packets.mjs`. After refreshing source data with the dev server already running, rerun `npm run packets`. Check again retrieves the published manifest. It cannot start an upstream model refresh.
 
-**Optional GitHub workflow.** Use the project as its own repository. The workflow is dormant unless the repository variable `REFRESH_GEMINIDS` is set to `1`. When enabled, it checks the models at 05:42, 11:42, 17:42 and 23:42 UTC during 12–15 December 2026. It requires permission for Actions to push a tested data update to the default branch. Use a host with Git auto-deploy and verify it picked up the first bot commit. Manual runs use the same date and opt-in guards. No schedule or host was activated by this build.
+### Operating the forecast backend
+
+[GitHub Actions](https://github.com/vineet1997/geminids/actions/workflows/forecast.yml) checks for complete weather cycles at 05:42, 11:42, 17:42 and 23:42 UTC on 12–15 December 2026. In India those times are 11:12 am, 5:12 pm, 11:12 pm and 5:12 am the following day. These are scheduled checks. The data age comes from the actual model runs.
+
+The workflow also runs when its own configuration changes or when started manually on the default branch. The date guard applies to all three triggers. It runs only in `vineet1997/geminids`. Set the Actions repository variable `REFRESH_GEMINIDS` to `0` to pause it.
+
+1. Python checks the NOAA and ECMWF runs, retaining the last complete snapshot on failure. Run the offline recovery checks with `python -m unittest discover -s tests -p 'test_*.py'`.
+2. The runner rebuilds regional files and tests the snapshot and app. Only changed weather grids and their manifest are committed. Unchanged data keeps its issue time.
+3. A connected static host must rebuild from that commit. Compare the deployed `/data/forecast.json` with the one on main before treating a refresh as live. A successful Actions run alone does not confirm publication.
+
+For development, pull with `git pull --ff-only` before editing. If a forecast lands while you work, commit your changes and rebase onto `origin/main` before pushing. Keep the generated `public/data/local/` directory out of Git.
 
 Rebuild the atlas with `python scripts/data.py sky` and place indexes with `python scripts/places.py`. Source downloads and decoded forecast fields are cached in .cache. Move that directory aside for a clean fetch. Keep the checked-in binary snapshots for historical reproducibility because upstream model archives rotate.
 

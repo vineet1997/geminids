@@ -1,6 +1,10 @@
 name: Refresh Geminids forecast
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/forecast.yml'
   schedule:
     - cron: '42 5,11,17,23 12-15 12 *'
 permissions:
@@ -8,7 +12,7 @@ permissions:
 concurrency: geminids-forecast
 jobs:
   forecast:
-    if: vars.REFRESH_GEMINIDS == '1' && github.ref_name == github.event.repository.default_branch
+    if: github.repository == 'vineet1997/geminids' && vars.REFRESH_GEMINIDS != '0' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -27,17 +31,31 @@ jobs:
         if: steps.event.outputs.active == 'yes'
         with:
           python-version: '3.12'
-      - if: steps.event.outputs.active == 'yes'
+      - name: Install locked dependencies and check failure handling
+        if: steps.event.outputs.active == 'yes'
         run: |
           python -m pip install -r scripts/requirements.txt
           npm ci
+          python -m unittest discover -s tests -p 'test_*.py'
+      - name: Fetch complete NOAA and ECMWF runs
+        if: steps.event.outputs.active == 'yes'
+        run: |
           npm run data
+          cat public/data/forecast.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate the grids, planner and production build
+        if: steps.event.outputs.active == 'yes'
+        run: |
           npm test
           npm run build
+      - name: Publish changed weather files only
+        if: steps.event.outputs.active == 'yes'
+        run: |
           git add -A -- public/data/forecast.json 'public/data/wx-*.bin'
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git commit -m "Refresh observing forecasts for December 2026"
             git push
+          else
+            echo "No newer complete snapshot available." >> "$GITHUB_STEP_SUMMARY"
           fi
