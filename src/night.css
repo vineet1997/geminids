@@ -522,6 +522,9 @@ blockquote,
   color: #fff9ee;
   line-height: 1.14;
 }
+.story .shower-name {
+  color: var(--gold);
+}
 .story blockquote {
   display: inline-block;
   text-align: left;
