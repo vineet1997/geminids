@@ -12,14 +12,22 @@ permissions:
 concurrency: geminids-forecast
 jobs:
   forecast:
-    if: github.repository == 'vineet1997/geminids' && vars.REFRESH_GEMINIDS != '0' && github.ref_name == github.event.repository.default_branch
+    if: github.repository == 'vineet1997/geminids' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - id: event
+      - name: Check the event window and the repository pause switch
+        id: event
+        env:
+          REFRESH_GEMINIDS: ${{ vars.REFRESH_GEMINIDS }}
         run: |
-          if [[ $(date -u +%Y%m) == 202612 && $(date -u +%d) -ge 12 && $(date -u +%d) -le 15 ]]; then
+          today=$(date -u +%Y%m%d)
+          if [[ "$REFRESH_GEMINIDS" == "0" ]]; then
+            echo "Refresh paused by repository configuration." >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$today" -ge 20261212 && "$today" -le 20261215 ]]; then
             echo "active=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "Outside the December 2026 observing window ($today UTC)." >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/checkout@v4
         if: steps.event.outputs.active == 'yes'
