@@ -272,7 +272,7 @@ function puzzle(standalone = false) {
   const tag = standalone ? "h1" : "h2";
   return `<section class="puzzle ${state.traced ? "solved" : ""}">
   <div class="kicker">A sky puzzle · Illustration</div>
-  <${tag} tabindex="-1">Which one would you <em>wish on?</em></${tag}>
+  <${tag} tabindex="-1">Which one would you wish on?</${tag}>
   ${diagram}
   <p id="explain" aria-live="polite">${state.traced ? answer : question}</p>
   ${btn("trace", state.traced ? "Hide the answer" : "Trace them back")}
@@ -324,9 +324,9 @@ function nightChoice(action, sceneName, title, detail) {
   );
 }
 function welcome() {
-  return `<div class="kicker">India <span>✦</span> 12 – 16 December 2026</div>
- <h1 tabindex="-1">Catch a <em>shooting star.</em></h1>
- <p class="promise">Find the best time and place to watch the Geminid meteor shower, close to home or a little farther away.</p>
+  return `<div class="kicker">India <span aria-hidden="true">✦</span> 12–16 December 2026</div>
+ <h1 tabindex="-1">The Geminids</h1>
+ <p class="promise">Find out when and where to watch the meteor shower, from home or under a darker sky.</p>
  <div class="search-area">
  <label for="query" class="sr">Where are you starting from?</label>
  <div class="searchbar"><i data-glyph="search" aria-hidden="true"></i>
@@ -338,7 +338,7 @@ function welcome() {
  <small class="sr" id="privacy">You can also enter coordinates. Your exact location stays on this device. We request regional data.</small>
  <button class="method" popovertarget="method">How we read the sky <span aria-hidden="true">＋</span></button>
  <div popover id="method"><button popovertarget="method" popovertargetaction="hide" aria-label="Close">×</button>
- <h2>A little dust, <em>a lot of light.</em></h2>
+ <h2>A little dust, a lot of light.</h2>
  <p>Each December, Earth crosses a trail of asteroid dust. A single grain can draw a streak across the sky. We call this shower the Geminids.</p>
  <p>For each hour we check cloud, haze, visibility, sky glow, moonlight, twilight and the shower’s height. We show the lower of two forecast scores. Even a perfect sky can’t guarantee a sighting.</p>
  <small>NOAA · ECMWF · 2025 Lorenz light atlas</small>
@@ -423,13 +423,13 @@ function render(adjusting = false) {
       html =
         head(
           "Geminids · " + dates(state.day),
-          "Checking the sky over <em>" + state.site.name + ".</em>",
+          "Checking the sky over " + state.site.name + ".",
         ) +
         '<p role="status">Comparing two cloud forecasts with haze, sky glow and the height of the shower.</p>';
       break;
     case "error":
       html =
-        head("Forecast unavailable", "Let’s try <em>again.</em>") +
+        head("Forecast unavailable", "Let’s try again.") +
         note("Check your connection or choose another town.") +
         btn("retry", "Check again");
       break;
@@ -499,7 +499,7 @@ function render(adjusting = false) {
           ? "You could watch an hour and see nothing. If you’re still up, take a look. No alarm needed."
           : reason;
       html = `<div class="verdict"><div>
-      <h1 tabindex="-1">${town}</h1>
+      <h1 tabindex="-1" class="${town.length > 14 ? "long-name" : ""}">${town}</h1>
       ${weak ? '<p class="context">' + context + "</p>" : ""}
       ${watchLine(town, localHour)}
       <p class="outlook">${result}</p>
@@ -507,7 +507,7 @@ function render(adjusting = false) {
       ${home.split ? btn("retry", "Check again") : ""}
       </div>
       <div class="night-choices" role="group" aria-label="Ways to spend the night">
-      ${weak ? "" : "<h2>Where will you <em>watch?</em></h2>"}
+      ${weak ? "" : "<h2>Where will you watch?</h2>"}
       ${nightChoice(covered ? "outside" : "local", "terrace", covered ? "Stay in" : weak ? "Get your terrace ready" : "Stay close to home", covered ? "Four streaks, one sky puzzle" : weak ? "A blanket and a sky puzzle" : "Get your terrace ready")}
       ${nightChoice("places", "hills", "Compare skies elsewhere", "See where you could travel on the map")}
       </div></div>
@@ -516,25 +516,25 @@ function render(adjusting = false) {
     }
     case "finding":
       html =
-        head(date + " · From " + town, "Looking for <em>better skies.</em>") +
+        head(date + " · From " + town, "Looking for better skies.") +
         '<p role="status">Checking where conditions improve for two hours in a row within 350 km.</p>';
       break;
     case "missing":
       html =
-        head(date + " · From " + town, "The area list <em>didn’t load.</em>") +
+        head(date + " · From " + town, "The area list didn’t load.") +
         btn("find", "Try again") +
         link("local", "Watch close to home");
       break;
     case "empty":
       html =
-        head(date + " · From " + town, "No clear gain <em>nearby.</em>") +
+        head(date + " · From " + town, "No clear gain nearby.") +
         `<p>${trip.first === 8 ? "Only one check remains. We need two to compare trips." : `None of the ${trip.count} places we checked within 350 km showed a clear improvement for two checks in a row.`}</p>` +
         btn("local", "Watch close to home") +
         evidence(true);
       break;
     case "places":
       html =
-        head("From " + town + " · IST", "Find a <em>better sky.</em>") +
+        head("From " + town + " · IST", "Find a better sky.") +
         `<p class="compare-intro">${state.hour === null ? "Nearest first. Scores out of 10 combine weather, sky glow and the shower’s height." : "The map and scores show " + calendarHour(day, state.hour) + " at every spot. Higher scores mean better viewing."}</p>` +
         `<div class="watch-grid watch-head">${chooser()}${state.hour === null ? "<span>Evening</span><span>Overnight</span>" : "<span class='locked'>One hour · IST</span>"}</div>` +
         `<div class="watch-list" aria-live="polite">${options
@@ -577,7 +577,7 @@ function render(adjusting = false) {
       html =
         head(
           date + " · " + visit.km + " km straight line · IST",
-          `A night near <em>${area}</em>`,
+          `A night near ${area}`,
         ) +
         watchOptions(area) +
         `<p class="watch-tip">${viewingNote(area)} Start looking as soon as you arrive. Your eyes will adjust over about 30 minutes.</p>` +
@@ -591,10 +591,10 @@ function render(adjusting = false) {
         head(
           town + " · " + date,
           covered
-            ? "A night <em>indoors.</em>"
+            ? "A night indoors."
             : weak
-              ? "A blanket and <em>a wish.</em>"
-              : "A night on <em>the terrace.</em>",
+              ? "A blanket and a wish."
+              : "A night on the terrace.",
         ) +
         watchLine(town, localHour) +
         `<p>About ${home.temp}°C at ${clock(localHour, ":30")}. ${weak && !covered ? (Math.min(home.gfs, home.ifs) >= 95 ? "Both forecasts show almost complete cloud at this hour. Check for a break before stepping out." : "If you’re still up, take a blanket outside. Face away from lamps and start looking straight away.") : reason}</p>` +
@@ -650,7 +650,7 @@ function render(adjusting = false) {
         : "We need to check the drive and confirm a spot with outdoor access after dark.";
       const choices = local ? [] : chosen(area).filter((i) => i !== null);
       html =
-        head("Preview · Nothing sent", "Who would you <em>look up with?</em>") +
+        head("Preview · Nothing sent", "Who would you look up with?") +
         (choices.length > 1
           ? '<label>Propose <select id="invite-hour" class="hour-select">' +
             choices

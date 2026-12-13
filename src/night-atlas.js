@@ -156,7 +156,7 @@ export function createAtlas(scene, data, trips) {
     c.font =
       "600 " +
       (compact ? 12 : 14) +
-      'px "Atkinson Hyperlegible Next", sans-serif';
+      'px "Source Sans 3", sans-serif';
     c.lineJoin = "round";
     c.textAlign = "center";
     const neighbours = geo?.places || [];

@@ -263,7 +263,7 @@ export function makeMap(
         const important = pop >= 3000000 || z > 9 || priority.has(name);
         ctx.font =
           (important ? "700 12px" : "600 11px") +
-          ' "Atkinson Hyperlegible Next", sans-serif';
+          ' "Source Sans 3", sans-serif';
         const w = ctx.measureText(name).width + 10;
         const left = [x, x - w].find(
           (a) =>

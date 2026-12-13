@@ -231,7 +231,7 @@ export function drawSkyMap(
       ctx.font =
         (pop > 300000 ? "700 " : "600 ") +
         font +
-        'px "Atkinson Hyperlegible Next",sans-serif';
+        'px "Source Sans 3",sans-serif';
       const size = ctx.measureText(name).width;
       const offsets = [
         [9 + size / 2, 0],

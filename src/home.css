@@ -1,7 +1,7 @@
 @import "./type.css";
 :root {
   font:
-    500 16px/1.5 "Atkinson Hyperlegible Next",
+    500 16px/1.5 "Source Sans 3",
     system-ui,
     sans-serif;
   color: #111d31;
@@ -101,15 +101,15 @@ summary,
 h1,
 h2 {
   font:
-    500 clamp(34px, 9.6vw, 42px)/1.07 Anybody,
+    400 clamp(34px, 9.6vw, 42px)/1.16 "Tiro Devanagari Hindi",
     Georgia,
     serif;
-  letter-spacing: -0.046em;
+  letter-spacing: normal;
   text-wrap: balance;
 }
 h2 {
   font-size: 27px;
-  letter-spacing: -0.03em;
+  letter-spacing: normal;
 }
 h3 {
   font-size: 17px;
@@ -122,7 +122,6 @@ p {
   margin: 10px 0 20px;
   text-wrap: pretty;
 }
-em,
 .gold {
   color: #ffd19a;
 }
@@ -209,10 +208,10 @@ canvas,
 }
 .invite blockquote {
   font:
-    500 clamp(1.5rem, min(7.9vw, 3.85svh), 2.5rem)/1.06 Anybody,
+    400 clamp(1.5rem, min(7.9vw, 3.85svh), 2.5rem)/1.16 "Tiro Devanagari Hindi",
     Georgia,
     serif;
-  letter-spacing: -0.04em;
+  letter-spacing: normal;
   margin: 0;
   text-shadow: 0 1px 12px #0c112f;
 }
@@ -228,10 +227,6 @@ canvas,
   color: inherit;
   text-underline-offset: 4px;
   text-decoration-color: #ffffff80;
-}
-.invite em {
-  display: block;
-  margin-top: 0.12em;
 }
 .welcome section {
   padding: 15px 24px 32px;
@@ -378,9 +373,6 @@ canvas,
 .spot p {
   color: #edf9f6;
   margin-bottom: 0;
-}
-.spot em {
-  color: #b1f1d8;
 }
 .spot .pad {
   padding-top: 22px;
@@ -714,11 +706,8 @@ iframe {
 
 .welcome .intro {
   font-size: clamp(1.75rem, 7vw, 2.35rem);
-  letter-spacing: -0.035em;
+  letter-spacing: normal;
   margin: 10px 0 14px;
-}
-.welcome .intro em {
-  white-space: nowrap;
 }
 .welcome .prompt {
   display: block;
@@ -837,7 +826,7 @@ iframe {
   font-size: 17px;
   gap: 5px;
   color: var(--ink, #142e33);
-  letter-spacing: -0.03em;
+  letter-spacing: normal;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -907,7 +896,7 @@ iframe {
 .verdict h1 {
   font-size: clamp(30px, 8.6vw, 40px);
   margin: 7px 0 10px;
-  letter-spacing: -0.04em;
+  letter-spacing: normal;
   line-height: 1.06;
 }
 .verdict > p {
@@ -1195,7 +1184,7 @@ iframe {
   }
   .local-map figcaption strong {
     font-size: 24px;
-    letter-spacing: -0.04em;
+    letter-spacing: normal;
     color: white;
   }
   .map-key {

@@ -1,24 +1,14 @@
 @font-face {
-  font-family: Anybody;
-  font-stretch: 50% 150%;
-  font-weight: 100 900;
-  src: url("../node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2")
+  font-family: "Tiro Devanagari Hindi";
+  font-weight: 400;
+  src: url("../node_modules/@fontsource/tiro-devanagari-hindi/files/tiro-devanagari-hindi-latin-400-normal.woff2")
     format("woff2");
   font-display: swap;
 }
 @font-face {
-  font-family: Anybody;
-  font-stretch: 50% 150%;
-  font-weight: 100 900;
-  src: url("../node_modules/@fontsource-variable/anybody/files/anybody-latin-standard-italic.woff2")
+  font-family: "Source Sans 3";
+  src: url("../node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2")
     format("woff2");
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Atkinson Hyperlegible Next";
-  src: url("../node_modules/@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2")
-    format("woff2");
-  font-weight: 100 900;
+  font-weight: 200 900;
   font-display: swap;
 }

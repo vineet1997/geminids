@@ -6,11 +6,11 @@
   --muted: #bcc6d5;
   --rule: #d9e4fa30;
   --paper: #0a1322;
-  --display: Anybody, Impact, sans-serif;
-  font:
-    400 16px/1.5 "Atkinson Hyperlegible Next",
-    system-ui,
-    sans-serif;
+  --display: "Tiro Devanagari Hindi", Georgia, serif;
+  --body: "Source Sans 3", system-ui, sans-serif;
+  font: 400 17px/1.45 var(--body);
+  font-synthesis: none;
+  font-kerning: normal;
   color: var(--ink);
   background: #060e1c;
 }
@@ -79,15 +79,10 @@ h1,
 h2,
 blockquote,
 .story p:first-child {
-  font: 585 clamp(40px, 4.2vw, 66px)/1.06 var(--display);
-  letter-spacing: -0.042em;
+  font: 400 clamp(36px, 4.1vw, 58px)/1.13 var(--display);
+  letter-spacing: normal;
   text-wrap: balance;
   overflow-wrap: anywhere;
-}
-em {
-  font-style: normal;
-  font-weight: inherit;
-  color: var(--gold);
 }
 h2 {
   font-size: clamp(30px, 2.7vw, 44px);
@@ -217,13 +212,15 @@ header a {
   text-decoration: none;
 }
 .logo {
-  font: 650 28px/1 var(--display);
-  letter-spacing: -0.04em;
-  gap: 10px;
+  font: 400 22px/1.12 var(--display);
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
 }
 .logo img {
   color: var(--gold);
-  margin-top: -9px;
+  width: 32px;
+  margin-top: -5px;
 }
 nav {
   gap: 34px;
@@ -261,13 +258,14 @@ body:not([data-page="start"]) #replay {
 }
 .kicker {
   text-transform: uppercase;
-  letter-spacing: 0.2em;
-  font-size: 11px;
+  letter-spacing: 0.125em;
+  font-size: 12px;
   font-weight: 600;
   color: var(--gold);
   margin: 0 0 20px;
 }
 .kicker span {
+  color: var(--gold);
   margin: 0 8px;
 }
 #panel[data-page="start"] {
@@ -275,22 +273,28 @@ body:not([data-page="start"]) #replay {
   text-align: center;
   padding: 102px 0 max(145px, 23svh);
 }
+body[data-page="start"] .logo span {
+  display: none;
+}
 [data-page="start"] h1 {
-  font-size: clamp(64px, 7.8vw, 116px);
-  letter-spacing: -0.055em;
+  font-size: clamp(2rem, 11.8vw, 5.375rem);
+  letter-spacing: -0.014em;
+  line-height: 1.13;
 }
 [data-page="start"] .kicker {
-  margin-bottom: 26px;
-  letter-spacing: 0.24em;
+  font: 500 14px/1.4 var(--body);
+  text-transform: none;
+  letter-spacing: 0.04em;
+  color: #d3dcea;
+  margin-bottom: 20px;
 }
 #panel .promise {
-  font-size: clamp(17px, 1.3vw, 21px);
-  font-weight: 400;
-  line-height: 1.53;
-  margin: 14px auto 36px;
-  width: min(89%, 29em);
+  font-size: 1.1rem;
+  line-height: 1.44;
+  margin: 18px auto 30px;
+  width: min(94%, 25em);
   text-wrap: balance;
-  color: #e4e8ef;
+  color: #d6deea;
 }
 .search-area {
   z-index: 5;
@@ -514,20 +518,29 @@ body:not([data-page="start"]) #replay {
 }
 blockquote,
 .story p:first-child {
-  font-size: clamp(27px, 4.4vw, 75px);
+  font-size: clamp(31px, 4.1vw, 62px);
   color: #fff9ee;
   line-height: 1.14;
-  letter-spacing: -0.033em;
 }
-blockquote {
-  font-style: italic;
+.story blockquote {
+  display: inline-block;
+  text-align: left;
+  max-width: 100%;
+  font-size: clamp(1.125rem, 6.15vw, 3.5rem);
+  line-height: 1.45;
+}
+.story blockquote span {
+  display: block;
+  padding-left: 0.6em;
+  text-indent: -0.6em;
 }
 .story a {
-  display: inline-block;
+  display: block;
+  width: fit-content;
   text-decoration: none;
   margin: 25px auto 0;
   font-size: 14px;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.015em;
   color: #e8d9c5;
 }
 .story a span {
@@ -619,7 +632,7 @@ blockquote {
   font-size: clamp(54px, 5.4vw, 84px);
 }
 .verdict p {
-  font-size: 16px;
+  font-size: 1.1rem;
   max-width: 27em;
 }
 .scoreline {
@@ -634,18 +647,17 @@ blockquote {
   display: block;
 }
 .scoreline b {
-  font-size: 19px;
+  font-size: 18px;
+  font-weight: 600;
   margin-bottom: 2px;
 }
 .points {
-  font: 620 46px/1 var(--display);
+  font: 540 38px/1 var(--body);
   color: var(--gold);
-  letter-spacing: -0.05em;
   white-space: nowrap;
-  padding-top: 5px;
 }
 .points span {
-  font-size: 0.58em;
+  font-size: 0.66em;
   color: #d9c5ae;
   margin-left: 3px;
 }
@@ -707,7 +719,7 @@ blockquote {
   flex: none;
 }
 .choice small {
-  font-size: 14px;
+  font-size: 15px;
   margin-top: 4px;
   font-weight: 400;
 }
@@ -856,7 +868,7 @@ details[open] summary:after {
   position: absolute;
   left: 0;
   color: var(--gold);
-  font: 550 22px var(--display);
+  font: 550 22px var(--body);
 }
 .steps b {
   display: block;
@@ -919,7 +931,7 @@ body[data-atlas] #panel {
   width: min(85%, 570px);
 }
 body[data-atlas] h1 {
-  font-size: clamp(48px, 4.4vw, 72px);
+  font-size: clamp(38px, 4vw, 56px);
 }
 .watch-grid {
   display: grid;
@@ -944,13 +956,13 @@ body[data-atlas] h1 {
 }
 .watch-grid .count,
 .watches strong {
-  font: 580 30px/1.1 var(--display);
+  font: 560 30px/1.1 var(--body);
   color: var(--gold);
-  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
 }
 .watch-grid small {
   font:
-    13px/1.45 "Atkinson Hyperlegible Next",
+    13px/1.45 "Source Sans 3",
     sans-serif;
   letter-spacing: 0;
 }
@@ -1206,7 +1218,7 @@ button.pin:hover i {
   width: 30px;
   height: 30px;
   font:
-    700 14px "Atkinson Hyperlegible Next",
+    700 14px "Source Sans 3",
     sans-serif;
   color: #0b1628;
   background: #c9f3ee;
@@ -1265,12 +1277,12 @@ button.pin:hover i {
     padding: 17px 6vw;
   }
   .logo {
-    font-size: 24px;
+    font-size: 20px;
     gap: 6px;
   }
   .logo img {
-    width: 34px;
-    margin-top: -7px;
+    width: 28px;
+    margin-top: -4px;
   }
   nav {
     gap: 22px;
@@ -1288,9 +1300,7 @@ button.pin:hover i {
   .verdict h1 {
     font-size: 52px;
   }
-  .verdict p {
-    font-size: 15px;
-  }
+
   .night-choices {
     margin-top: 35px;
   }
@@ -1304,7 +1314,7 @@ button.pin:hover i {
     font-size: 17px;
   }
   .night-choice small {
-    font-size: 13px;
+    font-size: 15px;
   }
   .receipts {
     margin: 18px 0 0;
@@ -1323,6 +1333,7 @@ button.pin:hover i {
     margin-top: 18px;
   }
   .metrics > div {
+    font-size: 13px;
     gap: 3px;
   }
   .scoreline {
@@ -1333,7 +1344,7 @@ button.pin:hover i {
     font-size: 17px;
   }
   .points {
-    font-size: 39px;
+    font-size: 36px;
   }
   .scoreline small {
     font-size: 12px;
@@ -1409,24 +1420,6 @@ button.pin:hover i {
     width: 90%;
     padding: 95px 0 max(154px, 21svh);
   }
-  [data-page="start"] h1 {
-    font-size: clamp(54px, 14.1vw, 84px);
-    line-height: 0.99;
-  }
-  [data-page="start"] h1 em {
-    display: block;
-  }
-  [data-page="start"] .kicker {
-    font-size: 10px;
-    letter-spacing: 0.17em;
-    margin-bottom: 22px;
-  }
-  #panel .promise {
-    font-size: 16px;
-    line-height: 1.46;
-    width: 98%;
-    margin: 14px auto 26px;
-  }
   .search-area {
     width: 98%;
   }
@@ -1474,9 +1467,6 @@ button.pin:hover i {
   .story p br {
     display: none;
   }
-  blockquote {
-    font-size: clamp(22px, 6.7vw, 38px);
-  }
   .story p:first-child {
     font-size: clamp(34px, 9vw, 48px);
   }
@@ -1494,7 +1484,7 @@ button.pin:hover i {
     font-size: 13px;
   }
   .checks {
-    font-size: 12px;
+    font-size: 14px;
   }
   .tools {
     gap: 6px 16px;
@@ -1572,7 +1562,7 @@ button.pin:hover i {
     display: none;
   }
   .logo {
-    font-size: 22px;
+    font-size: 20px;
   }
   .location {
     font-size: 12px;
@@ -1629,8 +1619,8 @@ button.pin:hover i {
     padding: 0;
   }
   .story p:first-child,
-  blockquote {
-    font-size: 28px;
+  .story blockquote {
+    font-size: min(6.15vw, 28px);
   }
   .story p + p,
   .story a {
@@ -1720,9 +1710,9 @@ body.reading:not([data-atlas]) #scene:after {
   opacity: 0;
 }
 .watch-grid .count .den {
-  font: 16px/1 var(--display);
+  font: 16px/1 var(--body);
   color: #e3caa8;
-  letter-spacing: -0.04em;
+  letter-spacing: normal;
 }
 #atlas .pin.muted i {
   opacity: 1;
@@ -1785,9 +1775,6 @@ body.reading:not([data-atlas]) #scene:after {
   .story p:first-child {
     line-height: 1.12;
   }
-  #panel[data-page="start"] .promise {
-    max-width: 340px;
-  }
   .watch-grid .count .den {
     font-size: 13px;
   }
@@ -1828,42 +1815,12 @@ nav .glyph,
 .logo img {
   height: auto;
 }
-/* A condensed title face for the film and a humanist text face for the guide. */
-h1,
-h2,
-.logo,
-.story p:first-child,
-.points,
-.watch-grid .count {
-  font-stretch: 87%;
-}
-h1,
-h2,
-.logo,
-.story p:first-child {
-  letter-spacing: -0.033em;
-}
-blockquote {
-  font-weight: 380;
-  font-stretch: 90%;
-  letter-spacing: -0.018em;
-}
-[data-page="start"] h1 {
-  font-stretch: 83%;
-  letter-spacing: -0.046em;
-  font-weight: 660;
-}
-[data-page="start"] h1 em,
-.story em {
-  font-style: italic;
-  font-weight: 490;
-}
 .points,
 .count {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 .verdict h1 {
-  font-size: clamp(46px, 5vw, 74px);
+  font-size: clamp(40px, 5vw, 58px);
   margin-bottom: 12px;
 }
 .verdict p.context {
@@ -1874,7 +1831,7 @@ blockquote {
   color: var(--ink);
 }
 .night-choice span {
-  font-weight: 570;
+  font-weight: 600;
 }
 .night-nav {
   display: flex;
@@ -1937,7 +1894,7 @@ blockquote {
   margin-bottom: 13px;
 }
 .puzzle h2 {
-  font-size: clamp(29px, 3vw, 39px);
+  font-size: clamp(27px, 3vw, 38px);
 }
 #skyLesson {
   width: 100%;
@@ -2024,13 +1981,13 @@ body[data-page="home"] .toggle {
     display: none;
   }
   .verdict h1 {
-    font-size: clamp(39px, 11.1vw, 56px);
+    font-size: clamp(35px, 10.6vw, 58px);
   }
   .night-picker {
     font-size: 13px;
   }
   .night-picker select {
-    font-size: 15px;
+    font-size: 16px;
   }
   .verdict .kicker {
     display: none;
@@ -2042,13 +1999,13 @@ body[data-page="home"] .toggle {
     margin-top: 17px;
   }
   .night-choice {
-    font-size: 16px;
+    font-size: 17px;
   }
   .night-choice small {
     margin-top: 2px;
   }
   .puzzle h2 {
-    font-size: 29px;
+    font-size: clamp(27px, 7.8vw, 38px);
   }
   #explain {
     font-size: 15px;
@@ -2069,12 +2026,6 @@ body[data-page="home"] .toggle {
   }
 }
 @media (max-width: 620px) {
-  [data-page="start"] h1 {
-    font-size: clamp(38px, 13.3vw, 76px);
-  }
-  .story blockquote {
-    font-size: 6.5vw;
-  }
   .story p:first-child {
     font-size: clamp(30px, 8.8vw, 46px);
   }
@@ -2121,7 +2072,7 @@ body[data-page="home"] .toggle {
     gap: 12px;
   }
   .home-hour {
-    font-size: 14px;
+    font-size: 15px;
   }
   #panel[data-page="plan"] {
     padding-top: 76px;
@@ -2131,7 +2082,7 @@ body[data-page="home"] .toggle {
   }
   #panel[data-page="plan"] > p {
     margin: 10px 0;
-    font-size: 15px;
+    font-size: 1.05rem;
     line-height: 1.45;
   }
   .scoreline small {
@@ -2145,7 +2096,7 @@ body[data-page="home"] .toggle {
     max-height: 19svh;
   }
   #panel[data-page="plan"] h1 {
-    font-size: clamp(28px, 8.8vw, 40px);
+    font-size: clamp(32px, 8.9vw, 48px);
   }
   #panel[data-page="plan"] .puzzle .kicker {
     margin-bottom: 8px;
@@ -2153,4 +2104,8 @@ body[data-page="home"] .toggle {
   .watch-grid .count .den {
     margin-left: 1px;
   }
+}
+
+.verdict h1.long-name {
+  font-size: clamp(1.6rem, 7.6vw, 2.5rem);
 }

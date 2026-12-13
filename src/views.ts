@@ -39,12 +39,12 @@ export const home = (
 ) => `<div class="welcome">
  <div class="night"><div class="bar">${returning ? back : "<strong>" + icon("sparkles", 20) + " Geminids</strong>"}${mapButton}</div>
  <figure class="invite">
- <blockquote cite="https://poets.org/poem/falling-star">“Good only to<br> make wishes on <em>And then forever<br> to be gone.”</em></blockquote>
+ <blockquote cite="https://poets.org/poem/falling-star">“Good only to<br> make wishes on <br>And then forever<br> to be gone.”</blockquote>
  <figcaption>Sara Teasdale · <cite><a href="https://poets.org/poem/falling-star" target="_blank" rel="noopener noreferrer">The Falling Star</a></cite></figcaption>
  </figure></div>
  <section><div class="opening">
  <div class="eyebrow">India · Nights of 13 &amp; 14 Dec 2026</div>
- <h1 class="intro">How many wishes can you make <em>in one night?</em></h1>
+ <h1 class="intro">How many wishes can you make in one night?</h1>
  <p class="promise">${showerOpening(Date.now())} As the grains burn up overhead, we see shooting stars. That’s the <strong>Geminid meteor shower</strong>. Under clear, dark skies in India, you can watch it without a telescope.</p>
  </div>
  <label for="query" class="prompt">Find out when and where to watch</label>
@@ -363,7 +363,7 @@ export function compare(s: Selection, now: number) {
           ]
         : better
           ? [
-              "Better at <em>" + time(better.h) + ".</em>",
+              "Better at " + time(better.h) + ".",
               "Both forecasts reach at least " +
                 rating(better.low).toLowerCase() +
                 " then. At " +
