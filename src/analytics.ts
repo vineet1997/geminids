@@ -10,6 +10,7 @@ const screens = {
   plan: "/plan/home",
   away: "/plan/travel",
   invite: "/invitation-preview",
+  shared: "/shared-plan",
   outside: "/how-to-watch",
   empty: "/compare/no-improvement",
   missing: "/compare/unavailable",

@@ -471,13 +471,16 @@ export function startSky(scene) {
   function sync() {
     cancelAnimationFrame(frame);
     previous = 0;
-    if ((media.matches || document.body.dataset.page === "outside") && drawn) {
+    const quiet =
+      document.body.classList.contains("clouded") ||
+      ["outside", "plan"].includes(document.body.dataset.page);
+    if ((media.matches || quiet) && drawn) {
       trails.getContext("2d").clearRect(0, 0, w, h);
       drawn = false;
     }
     if (
       !paused &&
-      document.body.dataset.page !== "outside" &&
+      !quiet &&
       !media.matches &&
       !document.hidden &&
       !document.body.hasAttribute("data-atlas")

@@ -1,4 +1,15 @@
 import "./night.css";
+import {
+  clock,
+  windowName,
+  calendarHour,
+  localHourFor,
+  outlook,
+  settle,
+  inviteTime,
+  planHash,
+  readPlan,
+} from "./observing.mjs";
 import { showScreen } from "./analytics";
 import { get, extra } from "./data";
 import { inside, rating, timeUTC } from "./model";
@@ -52,11 +63,6 @@ const steps = (list) =>
 const note = (t) => `<small class="hint">${t}</small>`;
 const astro =
   '<a href="https://science.nasa.gov/solar-system/meteors-meteorites/geminids/" target="_blank" rel="noopener">NASA’s guide to the Geminids ↗</a>';
-const clock = (h, minute = "") =>
-  ((h + 7) % 12) + 1 + minute + (h < 4 ? " pm" : " am");
-const windowName = Array.from({ length: 9 }, (_, h) =>
-  h === 3 ? "11 pm to midnight" : clock(h).split(" ")[0] + "–" + clock(h + 1),
-);
 const chosen = (name) =>
   state.hour === null ? data[name].windows : [state.hour];
 function chooser() {
@@ -65,10 +71,21 @@ function chooser() {
 
 function watchLine(name, h) {
   const c = data[name].checks[h];
-  return `<div class="scoreline"><span class="points">${(c.low / 10).toFixed(1)}<span>/10</span></span><span><b>${c.label} ${c.split ? "" : "viewing"}</b><small>${c.split ? "Check" : "Best hour"} · ${nightName(trips[state.town].n.day + Number(h >= 4))} · ${watchTime(h)} IST</small></span></div>`;
-}
-function calendarHour(day, h) {
-  return nightName(day + Number(h >= 4)) + " · " + windowName[h];
+  const trip = trips[state.town];
+  const date = nightName(trip.n.day + Number(h >= 4));
+  const time =
+    state.hour !== null
+      ? "Your hour · "
+      : c.low >= 30 && !c.split
+        ? "Best hour · "
+        : "";
+  const choice =
+    state.page === "home"
+      ? `<select class="home-hour" aria-label="Viewing hour at home, Indian Standard Time">
+  <option value="best">${trip.home.checks[trip.homeHour].low < 30 ? "" : "Best · "}${calendarHour(trip.n.day, trip.homeHour)}</option>
+  ${windowName.map((_, i) => (i < trip.first ? "" : `<option value="${i}" ${i === state.hour ? "selected" : ""}>${calendarHour(trip.n.day, i)}</option>`)).join("")}</select>`
+      : "";
+  return `<div class="scoreline"><span class="points">${points(c.low).replace("/10", "<span>/10</span>")}</span><span><b>${c.label} ${c.split ? "" : "viewing"}</b>${choice || `<small>${time}${date} · ${watchTime(h)} IST</small>`}</span></div>`;
 }
 function watchTime(h) {
   const trip = trips[state.town];
@@ -194,9 +211,9 @@ function evidence(compare = false) {
  <p>Issued by NOAA GFS ${stamp(n.gfs)}, GEFS ${stamp(n.aod)} and ECMWF IFS ${stamp(n.ifs)}. ${astro}</p>
  <p><a href="/map.html">Explore individual layers</a> · <a href="/planner.html">Detailed hourly planner</a></p></details>`;
 }
-function forecastRow(town) {
+function forecastRow(town, hour) {
   const p = data[town],
-    c = p.checks[trips[town].homeHour];
+    c = p.checks[hour];
   return (
     '<div class="metrics">' +
     [
@@ -228,9 +245,9 @@ function skyDiagram() {
     return f - Math.floor(f);
   };
   const stars = Array.from(
-    { length: 480 },
+    { length: 165 },
     () =>
-      `<circle cx="${rnd() * 900 - 150}" cy="${rnd() * 900 - 300}" r="${0.35 + rnd() ** 7 * 1.5}" opacity="${0.2 + rnd() * 0.65}" />`,
+      `<circle cx="${rnd() * 600}" cy="${rnd() * 350}" r="${0.35 + rnd() ** 7 * 1.5}" opacity="${0.2 + rnd() * 0.65}" />`,
   ).join("");
   const trails = [
     [195, 1.09],
@@ -238,19 +255,31 @@ function skyDiagram() {
     [208, 1.05],
     [163, 0.87],
   ];
-  return `<svg id="skyLesson" aria-label="Diagram showing four meteor trails pointing back to Gemini" role="img" viewBox="0 0 600 350" preserveAspectRatio="xMidYMid meet" fill="#fff"><defs><linearGradient id="streak"><stop stop-color="#efffff" stop-opacity=".12"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>${stars}<g transform="translate(300 174)">${trails
+  return `<svg id="skyLesson" aria-label="Four shooting stars streak in different directions" role="img" viewBox="0 0 600 350" preserveAspectRatio="xMidYMid meet" fill="#fff"><defs><linearGradient id="streak"><stop stop-color="#efffff" stop-opacity=".12"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>${stars}<g transform="translate(300 174)">${trails
     .map(([len, s], idx) => {
       const angle = [20, 145, 203, 317][idx];
-      return `<g transform="rotate(${angle})"><path class="rays" d="M 16 0 H ${len * 0.52}" stroke="#ffda98" stroke-width="2" stroke-dasharray="4 7"/><path d="M ${len * 0.46} 0 L ${len * s} -2 L ${len * s} 2Z" fill="url(#streak)"/><circle cx="${len * s}" cy="0" r="3" /></g>`;
+      return `<g transform="rotate(${angle})"><g class="rays"><path d="M ${len * 0.58} 0 H 0" stroke="#ffda98" stroke-width="2" pathLength="1"/></g><path d="M ${len * 0.46} 0 L ${len * s} -2 L ${len * s} 2Z" fill="url(#streak)"/><circle cx="${len * s}" cy="0" r="3" /></g>`;
     })
     .join("")}
- <g class="rays"><circle r="11" stroke="#ffda98" stroke-width="2" fill="none"/><text fill="#ffda98" font-size="24" text-anchor="middle" y="-49">Gemini</text></g></g></svg>`;
+ <g class="rays radiant" aria-hidden="true"><circle r="11" stroke="#ffda98" stroke-width="2" fill="none"/><text fill="#ffda98" font-size="24" text-anchor="middle" y="-49">Gemini</text></g></g></svg>`;
 }
-const lesson = document.createElement("div");
-lesson.innerHTML = skyDiagram();
-scene.append(lesson);
+const question =
+  "Pick one. Keep it a secret. Where would its trail lead if you followed it backwards?";
+const answer =
+  "All four point back towards Gemini. That’s how the shower got its name. A streak can appear anywhere in the sky.";
+const diagram = skyDiagram();
+function puzzle(standalone = false) {
+  const tag = standalone ? "h1" : "h2";
+  return `<section class="puzzle ${state.traced ? "solved" : ""}">
+  <div class="kicker">A sky puzzle · Illustration</div>
+  <${tag} tabindex="-1">Which one would you <em>wish on?</em></${tag}>
+  ${diagram}
+  <p id="explain" aria-live="polite">${state.traced ? answer : question}</p>
+  ${btn("trace", state.traced ? "Hide the answer" : "Trace them back")}
+  </section>`;
+}
 function drawScene() {
-  const { page, town, area, dim, traced } = state;
+  const { page, town, area, dim } = state;
   const mapped = page === "places" || page === "away";
   atlas.show(
     mapped,
@@ -262,13 +291,22 @@ function drawScene() {
   document.body.dataset.page = page;
   document.body.classList.toggle(
     "in-city",
-    !!town && ["home", "plan"].includes(page) && trips[town].factor === "sky",
+    !!town &&
+      ["home", "plan"].includes(page) &&
+      trips[town].home.checks[localHourFor(trips[town], state.hour)].reason ===
+        "sky",
   );
-  lesson.hidden = page !== "outside";
-  lesson.id = "lesson";
+  document.body.classList.toggle(
+    "clouded",
+    !!town && ["home", "plan"].includes(page) && outlook(trips[town]).covered,
+  );
   scene.classList.toggle("dim", page === "home" && dim);
   sky.sync();
-  if (page === "home" && trips[town].factor === "sky")
+  if (
+    page === "home" &&
+    document.body.classList.contains("in-city") &&
+    !outlook(trips[town]).covered
+  )
     overlay.innerHTML =
       btn(
         "switch",
@@ -276,17 +314,7 @@ function drawScene() {
         "toggle",
       ) +
       `<small aria-live="polite">${dim ? "Illustration · Less city glow." : ""}</small>`;
-  else if (page === "outside") {
-    scene
-      .querySelectorAll(".rays")
-      .forEach((r) => (r.style.opacity = traced ? 1 : 0));
-    overlay.innerHTML =
-      btn(
-        "trace",
-        traced ? "Hide the guides" : "Trace the streaks back",
-        "toggle",
-      ) + "<small>Illustration · No compass needed</small>";
-  } else overlay.innerHTML = "";
+  else overlay.innerHTML = "";
 }
 function nightChoice(action, sceneName, title, detail) {
   return btn(
@@ -317,15 +345,15 @@ function welcome() {
  <p>We load regional sky data. Your exact location stays on this device. We use Vercel Analytics to count which screens people reach. These counts exclude search text, coordinates and invitation text.</p></div>`;
 }
 function resources(town, area) {
-  const { maps, airbnb, hotels } = travelLinks(
+  const { maps, airbnb, hotels, region } = travelLinks(
     data[town],
     data[area],
     trips[town].n.day,
   );
   const external = (url, label, brand) =>
     `<a href="${url.replaceAll("&", "&amp;")}" target="_blank" rel="noopener noreferrer">${provider(brand)}${label}${icon("arrow-up-right", 14)}</a>`;
-  return `<div class="resources">
- <div><span>${data[town].private ? "Check route" : "Drive from " + town}</span>${external(maps, "Google Maps", "maps")}</div>
+  return `<p class="access"><strong>${area}${region ? ", " + region : ""} · Area only.</strong> The pin is approximate. Confirm a spot with permission to stay after dark.</p><div class="resources">
+ <div><span>${data[town].private ? "Check the drive" : "Check drive from " + town}</span>${external(maps, "Google Maps", "maps")}</div>
  <div><span>Stay nearby</span>${external(airbnb, "Airbnb", "airbnb")}${external(hotels, "Google Hotels", "hotels")}</div></div>`;
 }
 function viewingNote(name) {
@@ -355,17 +383,21 @@ function viewingNote(name) {
     return `By ${at}, the shower’s starting point appears ${x.radiant >= 75 ? "nearly overhead" : "higher in the sky"}. That puts more of the shower in view.`;
   return `The combined viewing conditions look stronger at ${at}.`;
 }
+function travelTime(check) {
+  const { when, left } = settle(trips[state.town].n.day, check, Date.now());
+  return when ? "Arrive by " + when + (left ? " · " + left : "") : left;
+}
 function watchOptions(area) {
   return `<div class="watches">${chosen(area)
     .filter((h) => h !== null)
     .map(
       (h) =>
-        `<div><small>${nightName(trips[state.town].n.day + Number(h >= 4))}</small><b>${watchTime(h)}</b><strong>${points(data[area].checks[h].low)}</strong><small>${data[area].checks[h].label} · ${data[area].checks[h].temp}°C</small></div>`,
+        `<div><small>${nightName(trips[state.town].n.day + Number(h >= 4))}</small><b>${watchTime(h)}</b><strong>${points(data[area].checks[h].low)}</strong><small>${data[area].checks[h].label} · ${data[area].checks[h].temp}°C</small><small class="settle">${travelTime(data[area].checks[h])}</small></div>`,
     )
     .join("")}</div>`;
 }
-function planTools() {
-  return `<div class="tools">${link("outside", '<i data-glyph="eye"></i>How to watch')}${link("invite", '<i data-glyph="send"></i>Invite someone')}${link("save", '<i data-glyph="download"></i>Save offline')}</div>`;
+function planTools(withPuzzle = false) {
+  return `<div class="tools">${withPuzzle ? "" : link("outside", '<i data-glyph="eye"></i>How to watch')}${link("invite", '<i data-glyph="send"></i>Invite someone')}${link("save", '<i data-glyph="download"></i>Save offline')}</div>`;
 }
 function render(adjusting = false) {
   const { town, page, area } = state;
@@ -374,11 +406,12 @@ function render(adjusting = false) {
   const trip = state.trip,
     options = trip?.areas ?? [],
     visit = options.find((p) => p.name === area);
-  const localHour = trip?.homeHour,
+  const localHour = trip && localHourFor(trip, state.hour),
     home = trip?.home.checks[localHour],
     day = trip?.n.day;
   const reason = home ? condition(home) : "";
   const local = !area;
+  const { weak, covered } = trip ? outlook(trip) : {};
   const date = day ? dates(day) : "";
   const fresh = trip ? note(source(trip.n)) : "";
   let html = "";
@@ -409,21 +442,78 @@ function render(adjusting = false) {
         evidence() +
         link("outside", "How to watch");
       break;
-    case "home":
+    case "shared": {
+      const check = trip.home.checks[state.hour];
+      const past = check.at < Date.now();
+      const region =
+        state.shared.away &&
+        travelLinks({ private: true }, trip.home, day).region;
+      const arrival = settle(day, check, Date.now()).when;
+      html =
+        head(
+          "Shared plan · " + nightName(day) + " night",
+          town + (region ? ", " + region : ""),
+        ) +
+        (trip.n.file !== state.shared.file
+          ? "<p>The forecast has changed since this was shared. These are the latest conditions.</p>"
+          : "") +
+        (past
+          ? "<p>This check has passed. The original time was " +
+            calendarHour(day, state.hour) +
+            " IST.</p>"
+          : watchLine(town, state.hour) +
+            "<p><strong>" +
+            (arrival
+              ? "Be at the viewing spot by " + arrival + " IST."
+              : "The suggested arrival time has passed.") +
+            "</strong> About " +
+            check.temp +
+            "°C. " +
+            reason +
+            "</p>" +
+            forecastRow(town, state.hour)) +
+        (state.shared.away
+          ? '<p class="access">Area only. Confirm a spot and night access before leaving.</p><div class="resources"><div><span>Check the drive</span><a rel="noopener noreferrer" target="_blank" href="' +
+            travelLinks({ private: true }, trip.home, day).maps +
+            '">' +
+            provider("maps") +
+            "Google Maps ↗</a></div></div>"
+          : "") +
+        (past ? "" : link("outside", "How to watch")) +
+        fresh +
+        evidence();
+      break;
+    }
+    case "home": {
+      const city = home.reason === "sky" && !covered;
+      const context =
+        "Each December, Earth crosses a trail of asteroid dust. " +
+        (covered
+          ? "Here, both forecasts show nearly complete cloud cover at every remaining check."
+          : city
+            ? "City lights here hide the faintest streaks."
+            : limits[home.reason][0]);
+      const result = covered
+        ? "The shower carries on above the clouds. I’d stay in."
+        : weak
+          ? "You could watch an hour and see nothing. If you’re still up, take a look. No alarm needed."
+          : reason;
       html = `<div class="verdict"><div>
-      ${head("Geminids · " + date, town)}
+      <h1 tabindex="-1">${town}</h1>
+      ${weak ? '<p class="context">' + context + "</p>" : ""}
       ${watchLine(town, localHour)}
-      <p>${reason}</p>
-      ${forecastRow(town)}
+      <p class="outlook">${result}</p>
+      ${forecastRow(town, localHour)}
       ${home.split ? btn("retry", "Check again") : ""}
       </div>
-      <div class="night-choices" role="group" aria-label="Choose how to spend the night">
-      <h2>Where will you <em>watch?</em></h2>
-      ${nightChoice("local", "terrace", "Stay close to home", "Get your terrace ready")}
-      ${nightChoice("places", "hills", "Travel for a better view", "Compare places on the map")}
+      <div class="night-choices" role="group" aria-label="Ways to spend the night">
+      ${weak ? "" : "<h2>Where will you <em>watch?</em></h2>"}
+      ${nightChoice(covered ? "outside" : "local", "terrace", covered ? "Stay in" : weak ? "Get your terrace ready" : "Stay close to home", covered ? "Four streaks, one sky puzzle" : weak ? "A blanket and a sky puzzle" : "Get your terrace ready")}
+      ${nightChoice("places", "hills", "Compare skies elsewhere", "See where you could travel on the map")}
       </div></div>
-      <div class="receipts">${fresh}${nightPicker(day)}${evidence()}</div>`;
+      <div class="receipts">${fresh}${city ? '<div class="mobile-light">' + overlay.innerHTML + "</div>" : ""}${evidence()}</div>`;
       break;
+    }
     case "finding":
       html =
         head(date + " · From " + town, "Looking for <em>better skies.</em>") +
@@ -440,16 +530,12 @@ function render(adjusting = false) {
         head(date + " · From " + town, "No clear gain <em>nearby.</em>") +
         `<p>${trip.first === 8 ? "Only one check remains. We need two to compare trips." : `None of the ${trip.count} places we checked within 350 km showed a clear improvement for two checks in a row.`}</p>` +
         btn("local", "Watch close to home") +
-        evidence(true) +
-        nightPicker(day);
+        evidence(true);
       break;
     case "places":
       html =
-        head(
-          "From " + town + " · " + date + " · IST",
-          "Find a <em>better sky.</em>",
-        ) +
-        `<p class="compare-intro">${state.hour === null ? "Best hours for each place, scored out of 10 using weather, sky glow and the shower’s height." : "The map and scores show " + calendarHour(day, state.hour) + " at every spot. Higher scores mean better viewing."}</p>` +
+        head("From " + town + " · IST", "Find a <em>better sky.</em>") +
+        `<p class="compare-intro">${state.hour === null ? "Nearest first. Scores out of 10 combine weather, sky glow and the shower’s height." : "The map and scores show " + calendarHour(day, state.hour) + " at every spot. Higher scores mean better viewing."}</p>` +
         `<div class="watch-grid watch-head">${chooser()}${state.hour === null ? "<span>Evening</span><span>Overnight</span>" : "<span class='locked'>One hour · IST</span>"}</div>` +
         `<div class="watch-list" aria-live="polite">${options
           .map(({ name, km }, i) =>
@@ -465,6 +551,7 @@ function render(adjusting = false) {
             ),
           )
           .join("")}</div>` +
+        '<div class="home-reference">' +
         note(
           "At home · " +
             (state.hour === null
@@ -477,8 +564,14 @@ function render(adjusting = false) {
               ? "Choose an hour to compare all places at once."
               : "Choose Best hours to see the strongest times."),
         ) +
-        evidence(true) +
-        link("local", "Watch close to home");
+        link(
+          "local",
+          state.hour === null
+            ? "Watch close to home"
+            : "At home at " + clock(state.hour),
+        ) +
+        "</div>" +
+        evidence(true);
       break;
     case "away":
       html =
@@ -487,72 +580,139 @@ function render(adjusting = false) {
           `A night near <em>${area}</em>`,
         ) +
         watchOptions(area) +
-        `<p class="watch-tip">${viewingNote(area)} Give your eyes 30 minutes in the dark before you start.</p>` +
+        `<p class="watch-tip">${viewingNote(area)} Start looking as soon as you arrive. Your eyes will adjust over about 30 minutes.</p>` +
         resources(town, area) +
-        note(
-          "The pin marks the area. Confirm the exact spot and after-dark access. For stays, check " +
-            date +
-            " and ask about outdoor lights.",
-        ) +
+        note("For stays, check " + date + " and ask about outdoor lights.") +
         planTools() +
         evidence(true);
       break;
     case "plan":
       html =
-        head(town + " · " + date, "A night on <em>the terrace.</em>") +
+        head(
+          town + " · " + date,
+          covered
+            ? "A night <em>indoors.</em>"
+            : weak
+              ? "A blanket and <em>a wish.</em>"
+              : "A night on <em>the terrace.</em>",
+        ) +
         watchLine(town, localHour) +
-        `<p>About ${home.temp}°C at ${clock(localHour, ":30")}. ${reason}</p>` +
-        steps([
-          [
-            "Settle in when you can",
-            "Use a terrace or courtyard you can access. Bring a blanket and turn away from lamps.",
-          ],
-          [
-            "Look wide",
-            "After half an hour in the dark, lean back and take in the whole sky. No telescope needed.",
-          ],
-        ]) +
-        planTools() +
-        (options.length
+        `<p>About ${home.temp}°C at ${clock(localHour, ":30")}. ${weak && !covered ? (Math.min(home.gfs, home.ifs) >= 95 ? "Both forecasts show almost complete cloud at this hour. Check for a break before stepping out." : "If you’re still up, take a blanket outside. Face away from lamps and start looking straight away.") : reason}</p>` +
+        (state.hour !== null &&
+        localHour !== trip.homeHour &&
+        trip.home.checks[trip.homeHour].low > home.low
+          ? link(
+              "best-local",
+              "See the best hour here · " + clock(trip.homeHour),
+            )
+          : "") +
+        (weak ? puzzle() : "") +
+        (covered
+          ? "<p>With cloud forecast throughout, try the sky puzzle indoors.</p>"
+          : weak
+            ? "<p>Let your eyes wander over the whole sky. They’ll adjust as you watch, over about 30 minutes in the dark.</p>"
+            : steps([
+                [
+                  "Settle in when you can",
+                  "Use a terrace or courtyard you can access. Bring a blanket and turn away from lamps.",
+                ],
+                [
+                  "Look wide",
+                  "Start looking right away. Take in the whole sky as your eyes adjust over about 30 minutes. No telescope needed.",
+                ],
+              ])) +
+        (covered
+          ? link("places", "Compare skies elsewhere")
+          : planTools(weak)) +
+        (!covered && options.length
           ? link("places", "Compare places outside " + town + " on the map")
           : "") +
         evidence();
       break;
-    case "invite":
+    case "invite": {
+      const target = local ? trip.home : visit;
+      const h = state.inviteHour;
+      const check = target.checks[h];
+      const timing = inviteTime(day, check, Date.now());
+      const warning = check.split
+        ? "The cloud forecasts disagree. Let’s check again first."
+        : check.low < 30
+          ? "We may see no meteors."
+          : "Bring a blanket.";
+      const hash = planHash(state.publicId, trip.n, h, !local);
+      const url = hash ? location.origin + "/" + hash : "";
+      const region = local ? null : travelLinks(trip.home, visit, day).region;
+      const intro = local
+        ? "Chai under the Geminids" + (hash ? " in " + town : "") + "?"
+        : "Geminids near " + area + (region ? ", " + region : "") + "?";
+      const logistics = local
+        ? "Can we use the terrace?"
+        : "We need to check the drive and confirm a spot with outdoor access after dark.";
+      const choices = local ? [] : chosen(area).filter((i) => i !== null);
       html =
         head("Preview · Nothing sent", "Who would you <em>look up with?</em>") +
-        `<p id="message" class="message">${
-          local
-            ? `Chai under the Geminids? Let’s try the terrace on ${calendarHour(day, localHour)} IST. Bring a blanket. ${home.split ? "The cloud forecasts disagree, so let’s check again first." : home.low < 30 ? "We might not see any meteors, but we can still look up together." : "Let’s give our eyes half an hour to adjust first."}`
-            : `Want to watch the Geminids near ${area}? We could watch on ${chosen(
-                area,
+        (choices.length > 1
+          ? '<label>Propose <select id="invite-hour" class="hour-select">' +
+            choices
+              .map(
+                (i) =>
+                  '<option value="' +
+                  i +
+                  '" ' +
+                  (h === i ? "selected" : "") +
+                  ">" +
+                  calendarHour(day, i) +
+                  "</option>",
               )
-                .filter((h) => h !== null)
-                .map((h) => calendarHour(day, h))
-                .join(
-                  " or ",
-                )} IST. ${state.hour !== null && data[area].checks[state.hour].split ? "Cloud forecasts disagree. Let’s recheck before deciding. " : ""}We’d need to check the route and find a spot we can use after dark.`
-        }</p>` +
+              .join("") +
+            "</select></label>"
+          : "") +
+        '<p id="message" class="message">' +
+        intro +
+        " " +
+        timing +
+        " " +
+        warning +
+        " " +
+        logistics +
+        (url
+          ? '\n<a target="_blank" rel="noopener noreferrer" href="' +
+            url +
+            '">' +
+            url +
+            "</a>"
+          : "") +
+        "\n2026 · " +
+        source(trip.n) +
+        ". Recheck conditions.</p>" +
         note(
-          "2026 · Times in IST · " +
-            source(trip.n) +
-            ". Recheck before making plans.",
+          hash
+            ? "Anyone can forward this public area and time. Your starting point is never added to a travel link."
+            : "No location or link included. Agree on a spot privately.",
         ) +
         btn("copy", "Copy invitation") +
         link("back", "Back to my plan");
       break;
+    }
     case "outside":
       html =
-        head("Watching the Geminids", "Let your eyes <em>wander.</em>") +
-        `<p>Lean back and take in as much sky as you can. Give your eyes about 30 minutes away from bright lights, including this screen.</p>
- <p id="explain">${state.traced ? "The trails point back towards Gemini. That’s how the shower got its name. You can see streaks far from Gemini too." : "A little puzzle before you put your phone away. The streaks go in different directions. Can you see what they have in common?"}</p>` +
+        puzzle(true) +
+        (covered && !area
+          ? "<p>The shower carries on above the clouds. You can stay in and show someone the puzzle.</p>"
+          : "<p>When you head outside, lean back and take in the whole sky. Give your eyes about 30 minutes away from bright lights, including this screen.</p>") +
         note(astro);
       break;
   }
   panel.dataset.page = page;
   panel.classList.toggle("adjusting", adjusting);
+  const back = index
+    ? btn("back", icon("arrow-left", 18) + " Back", "back")
+    : "";
+  const picker = ["home", "places", "empty"].includes(page);
   panel.innerHTML =
-    (index ? btn("back", icon("arrow-left", 18) + " Back", "back") : "") +
+    (picker
+      ? '<div class="night-nav">' + back + nightPicker(day) + "</div>"
+      : back) +
     html +
     (["plan", "away", "places"].includes(page) ? fresh : "");
   if (page === "start") setupSearch();
@@ -564,7 +724,9 @@ function render(adjusting = false) {
   document.body.classList.remove("reading");
   paint();
   if (adjusting) {
-    panel.querySelector(".hour-select").focus({ preventScroll: true });
+    panel
+      .querySelector(".watch-head .hour-select,#invite-hour,.home-hour")
+      .focus({ preventScroll: true });
     return;
   }
   panel.querySelector("h1").focus({ preventScroll: true });
@@ -584,7 +746,7 @@ let active;
 function nightPicker(day) {
   const days = [12, 13, 14, 15].filter((d) => +timeUTC(d, 8) >= Date.now());
   return days.length < 2
-    ? ""
+    ? note("Observing night · " + dates(day))
     : `<label class="night-picker">Observing night <select class="hour-select" id="date">${days.map((d) => `<option value="${d}" ${d === day ? "selected" : ""}>${dates(d)}</option>`).join("")}</select></label>`;
 }
 function message(s) {
@@ -701,7 +863,10 @@ function go(page, patch = {}) {
   if (page === "places" || page === "plan") {
     const earlier = stack.findIndex(
       (entry, i) =>
-        i < index && entry.trip === state.trip && entry.page === page,
+        i < index &&
+        entry.trip === state.trip &&
+        entry.page === page &&
+        entry.hour === state.hour,
     );
     if (earlier >= 0) return history.go(earlier - index);
   }
@@ -719,13 +884,26 @@ function controller() {
   active = new AbortController();
   return active.signal;
 }
-async function select(p, day = startDay(Date.now()), replace = false) {
+async function select(
+  p,
+  day = startDay(Date.now()),
+  replace = false,
+  shared = null,
+) {
   if (!inside(p.lat, p.lon))
     return message("This point is outside coverage. Try a town in India.");
   const signal = controller();
   const site = { ...p, name: esc(p.name) };
   display(
-    { page: "loading", town: null, area: null, hour: null, site, day },
+    {
+      page: "loading",
+      town: null,
+      area: null,
+      hour: shared?.hour ?? null,
+      shared,
+      site,
+      day,
+    },
     replace,
   );
   try {
@@ -738,7 +916,8 @@ async function select(p, day = startDay(Date.now()), replace = false) {
         ...state,
         trip,
         town: site.name,
-        page: trip.status === "current" ? "home" : "dated",
+        page:
+          trip.status === "current" ? (shared ? "shared" : "home") : "dated",
       },
       true,
     );
@@ -746,13 +925,33 @@ async function select(p, day = startDay(Date.now()), replace = false) {
     if (!signal.aborted) display({ ...state, page: "error" }, true);
   }
 }
+async function prepareInvite() {
+  const saved = state;
+  const target = data[state.area || state.town];
+  const inviteHour = state.area
+    ? chosen(state.area)
+        .filter((h) => h !== null)
+        .sort((a, b) => target.checks[b].low - target.checks[a].low)[0]
+    : localHourFor(state.trip, state.hour);
+  let publicId = state.area ? target.id : null;
+  if (!state.area && !target.private) {
+    try {
+      const towns = await get("india.json");
+      publicId = towns.find(
+        ([, name, lat, lon]) =>
+          name === target.name && lat === target.lat && lon === target.lon,
+      )?.[0];
+    } catch {
+      /* Text alone is still useful offline. */
+    }
+  }
+  if (state === saved && current())
+    go("invite", { inviteHour, publicId: target.private ? null : publicId });
+}
 async function find() {
   const signal = controller(),
     trip = state.trip;
-  display(
-    { ...state, page: "finding", area: null, hour: null },
-    state.page === "missing",
-  );
+  display({ ...state, page: "finding", area: null }, state.page === "missing");
   try {
     const result = await travel(trip, signal);
     if (signal.aborted || !current()) return;
@@ -807,7 +1006,8 @@ window.onpopstate = ({ state: i }) => {
   active?.abort();
   state = stack[(index = i)];
   if (state.trip) activate(state.trip);
-  if (state.page === "loading") return select(state.site, state.day, true);
+  if (state.page === "loading")
+    return select(state.site, state.day, true, state.shared);
   if (state.page === "finding") {
     state.page = "missing";
     return find();
@@ -820,9 +1020,19 @@ document.addEventListener("visibilitychange", () => {
 setInterval(current, 30000);
 panel.addEventListener("change", (e) => {
   if (!current()) return;
-  if (e.target.id === "date")
-    return select(state.site, Number(e.target.value), true);
-  if (!e.target.matches(".hour-select")) return;
+  if (e.target.id === "date") {
+    const compare = state.page !== "home";
+    return select(state.site, Number(e.target.value)).then(() => {
+      if (compare && state.page === "home") return find();
+    });
+  }
+  if (e.target.id === "invite-hour") {
+    state.inviteHour = Number(e.target.value);
+    render(true);
+    return;
+  }
+  if (!e.target.matches(".hour-select,.home-hour")) return;
+  state.dim = false;
   state.hour = e.target.value === "best" ? null : Number(e.target.value);
   render(true);
 });
@@ -847,26 +1057,33 @@ document.addEventListener("click", async (e) => {
   }
   if (a.startsWith("pick-")) return select(options[Number(a.slice(5))]);
   if (a === "retry")
-    return select(state.site, Math.max(state.day, startDay(Date.now())), true);
+    return select(
+      state.site,
+      state.shared ? state.day : Math.max(state.day, startDay(Date.now())),
+      true,
+      state.shared,
+    );
   if (a === "find") return find();
   if (["copy", "save", "invite"].includes(a) && !(await recheck())) return;
-  if (a === "switch" || a === "trace") {
-    const field = a === "switch" ? "dim" : "traced";
-    state[field] = !state[field];
-    drawScene();
-    if (field === "traced")
-      $("#explain").textContent = state.traced
-        ? "The trails point back towards Gemini. That’s how the shower got its name. You can see streaks far from Gemini too."
-        : "The streaks go in different directions. Can you see what they have in common?";
-    overlay.querySelector("button").focus({ preventScroll: true });
+  if (a === "trace") {
+    state.traced = !state.traced;
+    b.closest(".puzzle").classList.toggle("solved", state.traced);
+    $("#explain").textContent = state.traced ? answer : question;
+    b.textContent = state.traced ? "Hide the answer" : "Trace them back";
     return;
   }
+  if (a === "switch") {
+    state.dim = !state.dim;
+    drawScene();
+    const mobile = panel.querySelector(".mobile-light");
+    const target = mobile?.contains(b) ? mobile : overlay;
+    if (mobile) mobile.innerHTML = overlay.innerHTML;
+    target.querySelector("button").focus({ preventScroll: true });
+    return;
+  }
+  if (a === "invite") return prepareInvite();
   if (a === "copy") {
-    const copy =
-      $("#message").innerText +
-      "\n2026 · IST · " +
-      source(state.trip.n) +
-      ". Recheck conditions.";
+    const copy = $("#message").innerText;
     try {
       await navigator.clipboard.writeText(copy);
       b.textContent = "Copied ✓";
@@ -883,7 +1100,7 @@ document.addEventListener("click", async (e) => {
   if (a === "save") {
     const parts = [
       ...panel.querySelectorAll(
-        ".kicker,h1,.scoreline,.watches,p:not(details p),li",
+        ".kicker:not(.puzzle *),h1,.scoreline,.watches,p:not(details p, .puzzle p),li",
       ),
     ].map((el) => el.innerText);
     const text = [
@@ -914,9 +1131,27 @@ document.addEventListener("click", async (e) => {
 
   if (a.startsWith("area-"))
     return go("away", { area: state.trip.areas[Number(a.slice(5))].name });
-  if (a === "local") return go("plan", { area: null, hour: null });
+  if (a === "best-local") return display({ ...state, hour: null });
+  if (a === "local") return go("plan", { area: null });
   go(a);
 });
 stack[0] = state;
 render();
-if (!redirectToMap) opening(sky, showScreen);
+async function followPlan(hash) {
+  const plan = readPlan(hash);
+  history.replaceState(0, "", location.pathname);
+  try {
+    if (!plan) throw Error();
+    const towns = await get("india.json");
+    const [, name, lat, lon] = towns.find(([id]) => id === plan.id);
+    if (index === 0 && !input()?.value)
+      await select({ name, lat, lon }, plan.day, false, plan);
+  } catch {
+    if (input())
+      message("We couldn’t open this plan. Search for a town to start again.");
+  }
+}
+if (!redirectToMap) {
+  opening(sky, showScreen);
+  if (location.hash.startsWith("#g26")) void followPlan(location.hash);
+}

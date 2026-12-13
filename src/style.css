@@ -23,7 +23,7 @@
   --gray: #bdc8d8;
   --line: #273648;
   --accent: #f1cc99;
-  --display: "DM Sans", sans-serif;
+  --display: "Atkinson Hyperlegible Next", sans-serif;
   --head: 68px;
   --gap: 18px;
 }
@@ -33,7 +33,7 @@
 body {
   margin: 0;
   font:
-    500 14px/1.45 "DM Sans",
+    500 14px/1.45 "Atkinson Hyperlegible Next",
     system-ui,
     sans-serif;
   background: #07111f;
@@ -89,7 +89,7 @@ p {
 }
 h2 {
   font:
-    400 24px/1.12 Newsreader,
+    400 24px/1.12 Anybody,
     Georgia,
     serif;
   letter-spacing: -0.5px;
@@ -133,7 +133,7 @@ header {
 .brand {
   gap: 9px;
   font:
-    400 26px Newsreader,
+    400 26px Anybody,
     Georgia,
     serif;
   text-decoration: none;
@@ -466,7 +466,7 @@ main.noDetails #openDetails {
 }
 .row {
   width: 100%;
-  font: 550 12px "DM Sans";
+  font: 550 12px "Atkinson Hyperlegible Next";
   height: 29px;
   padding: 0 3px;
   border-radius: 4px;

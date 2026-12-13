@@ -6,9 +6,9 @@
   --muted: #bcc6d5;
   --rule: #d9e4fa30;
   --paper: #0a1322;
-  --serif: Newsreader, Georgia, serif;
+  --display: Anybody, Impact, sans-serif;
   font:
-    400 16px/1.5 "DM Sans",
+    400 16px/1.5 "Atkinson Hyperlegible Next",
     system-ui,
     sans-serif;
   color: var(--ink);
@@ -79,13 +79,14 @@ h1,
 h2,
 blockquote,
 .story p:first-child {
-  font: 400 clamp(44px, 4.5vw, 72px)/1.03 var(--serif);
+  font: 585 clamp(40px, 4.2vw, 66px)/1.06 var(--display);
   letter-spacing: -0.042em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 em {
-  font-weight: 400;
+  font-style: normal;
+  font-weight: inherit;
   color: var(--gold);
 }
 h2 {
@@ -216,7 +217,7 @@ header a {
   text-decoration: none;
 }
 .logo {
-  font: 400 28px/1 var(--serif);
+  font: 650 28px/1 var(--display);
   letter-spacing: -0.04em;
   gap: 10px;
 }
@@ -275,7 +276,7 @@ body:not([data-page="start"]) #replay {
   padding: 102px 0 max(145px, 23svh);
 }
 [data-page="start"] h1 {
-  font-size: clamp(66px, 7.55vw, 117px);
+  font-size: clamp(64px, 7.8vw, 116px);
   letter-spacing: -0.055em;
 }
 [data-page="start"] .kicker {
@@ -637,7 +638,7 @@ blockquote {
   margin-bottom: 2px;
 }
 .points {
-  font: 46px/1 var(--serif);
+  font: 620 46px/1 var(--display);
   color: var(--gold);
   letter-spacing: -0.05em;
   white-space: nowrap;
@@ -855,7 +856,7 @@ details[open] summary:after {
   position: absolute;
   left: 0;
   color: var(--gold);
-  font: italic 25px var(--serif);
+  font: 550 22px var(--display);
 }
 .steps b {
   display: block;
@@ -864,7 +865,7 @@ details[open] summary:after {
   margin-bottom: 4px;
 }
 .message {
-  font: 24px/1.45 var(--serif);
+  font-size: 19px;
   border-left: 1px solid var(--gold);
   padding-left: 23px;
   margin: 32px 0 !important;
@@ -889,39 +890,6 @@ details[open] summary:after {
   color: #fff7df;
   letter-spacing: 0.01em;
   text-shadow: 0 1px 4px #000;
-}
-#lesson {
-  position: absolute;
-  left: 2%;
-  width: 47%;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-}
-#skyLesson {
-  display: block;
-  width: 100%;
-}
-.rays {
-  transition: opacity 0.65s;
-}
-#panel[data-page="outside"] {
-  margin-left: 54%;
-  width: min(40%, 490px);
-}
-[data-page="outside"] #overlay {
-  left: 25%;
-  transform: translateX(-50%);
-  text-align: center;
-  bottom: 12%;
-}
-[data-page="outside"] #overlay small {
-  display: block;
-  margin: 0;
-}
-[data-page="outside"] .toggle {
-  border-block: 1px solid var(--rule);
-  margin-bottom: 9px;
 }
 body[data-atlas] main {
   display: grid;
@@ -976,13 +944,13 @@ body[data-atlas] h1 {
 }
 .watch-grid .count,
 .watches strong {
-  font: 30px/1.1 var(--serif);
+  font: 580 30px/1.1 var(--display);
   color: var(--gold);
   letter-spacing: -0.035em;
 }
 .watch-grid small {
   font:
-    13px/1.45 "DM Sans",
+    13px/1.45 "Atkinson Hyperlegible Next",
     sans-serif;
   letter-spacing: 0;
 }
@@ -1238,7 +1206,7 @@ button.pin:hover i {
   width: 30px;
   height: 30px;
   font:
-    700 14px "DM Sans",
+    700 14px "Atkinson Hyperlegible Next",
     sans-serif;
   color: #0b1628;
   background: #c9f3ee;
@@ -1344,9 +1312,7 @@ button.pin:hover i {
     display: block;
     padding: 0;
   }
-  .receipts .night-picker {
-    display: block;
-  }
+
   .receipts details {
     margin-top: 0;
   }
@@ -1402,26 +1368,6 @@ button.pin:hover i {
   #overlay small {
     margin-left: 0;
     font-size: 12px;
-  }
-  #lesson {
-    width: min(90%, 550px);
-    left: 50%;
-    top: 88px;
-    transform: translateX(-50%);
-  }
-  body[data-page="outside"] #overlay {
-    top: min(58vw + 80px, 417px);
-    left: 50%;
-    width: 90%;
-    bottom: auto;
-  }
-  #panel[data-page="outside"] {
-    width: min(88%, 515px);
-    margin: auto;
-    padding-top: min(58vw + 165px, 510px);
-  }
-  body[data-page="outside"] #scene {
-    position: absolute;
   }
   body[data-atlas] main {
     display: block;
@@ -1774,7 +1720,7 @@ body.reading:not([data-atlas]) #scene:after {
   opacity: 0;
 }
 .watch-grid .count .den {
-  font: 16px/1 var(--serif);
+  font: 16px/1 var(--display);
   color: #e3caa8;
   letter-spacing: -0.04em;
 }
@@ -1788,9 +1734,7 @@ body.reading:not([data-atlas]) #scene:after {
   height: 20px;
   width: 20px;
 }
-[data-page="outside"] #lesson {
-  pointer-events: none;
-}
+
 @media (max-width: 920px) {
   body:not([data-page="start"]):not([data-atlas]) #scene:after {
     background: linear-gradient(
@@ -1883,4 +1827,330 @@ nav .glyph,
 }
 .logo img {
   height: auto;
+}
+/* A condensed title face for the film and a humanist text face for the guide. */
+h1,
+h2,
+.logo,
+.story p:first-child,
+.points,
+.watch-grid .count {
+  font-stretch: 87%;
+}
+h1,
+h2,
+.logo,
+.story p:first-child {
+  letter-spacing: -0.033em;
+}
+blockquote {
+  font-weight: 380;
+  font-stretch: 90%;
+  letter-spacing: -0.018em;
+}
+[data-page="start"] h1 {
+  font-stretch: 83%;
+  letter-spacing: -0.046em;
+  font-weight: 660;
+}
+[data-page="start"] h1 em,
+.story em {
+  font-style: italic;
+  font-weight: 490;
+}
+.points,
+.count {
+  font-variant-numeric: tabular-nums;
+}
+.verdict h1 {
+  font-size: clamp(46px, 5vw, 74px);
+  margin-bottom: 12px;
+}
+.verdict p.context {
+  color: var(--muted);
+  max-width: 32em;
+}
+.verdict p.outlook {
+  color: var(--ink);
+}
+.night-choice span {
+  font-weight: 570;
+}
+.night-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+#panel .night-nav .back {
+  margin: 0;
+}
+.night-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.night-picker select {
+  color: var(--gold);
+  font-size: 16px;
+  border-bottom: 1px solid var(--rule);
+  margin: 0;
+}
+[data-page="home"] .kicker {
+  margin-bottom: 10px;
+}
+#panel .watch-tip {
+  margin-block: 12px;
+}
+#panel .access {
+  color: var(--ink);
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.access strong {
+  color: var(--gold);
+}
+#message.message {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+#message.message a {
+  font-size: 14px;
+  color: var(--gold);
+}
+#message.message {
+  margin-block: 18px !important;
+}
+#panel .puzzle {
+  text-align: center;
+  max-width: 460px;
+  margin: 18px auto 20px;
+  padding: 19px 0;
+  border-block: 1px solid var(--rule);
+}
+.puzzle .kicker {
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  margin-bottom: 13px;
+}
+.puzzle h2 {
+  font-size: clamp(29px, 3vw, 39px);
+}
+#skyLesson {
+  width: 100%;
+  display: block;
+  overflow: hidden;
+  margin: auto;
+  max-height: 220px;
+}
+#explain {
+  min-height: 4.5em;
+  line-height: 1.5;
+  text-wrap: balance;
+  font-size: 16px;
+}
+.puzzle .primary {
+  margin: 10px auto 0;
+  min-width: 186px;
+  justify-content: center;
+}
+.puzzle .primary:after {
+  content: none;
+}
+.puzzle .rays {
+  opacity: 0;
+}
+.puzzle .rays path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.solved .rays {
+  opacity: 1;
+}
+.solved .rays path {
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .solved .rays path {
+    transition: stroke-dashoffset 1s ease-in-out;
+  }
+  .solved .radiant {
+    transition: opacity 0.4s 0.8s;
+  }
+}
+body.clouded #scene #stars,
+body.clouded #scene #trails {
+  opacity: 0.04;
+}
+body.clouded #scene #hills {
+  opacity: 0.36;
+}
+body.clouded #scene {
+  background: radial-gradient(
+    ellipse at 50% 105%,
+    #5a5660,
+    #1b293b 50%,
+    #071122
+  );
+}
+#panel[data-page="outside"] {
+  max-width: 480px;
+}
+#panel[data-page="outside"] h1 {
+  font-size: 36px;
+}
+#panel[data-page="outside"] .puzzle {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+body[data-page="plan"] #panel {
+  padding-bottom: 80px;
+}
+body[data-page="home"] .toggle {
+  position: relative;
+}
+@media (max-width: 920px) {
+  #panel[data-page="home"] {
+    padding-top: 78px;
+  }
+  #panel .night-nav {
+    margin-bottom: 12px;
+  }
+  .in-city #overlay {
+    display: none;
+  }
+  .verdict h1 {
+    font-size: clamp(39px, 11.1vw, 56px);
+  }
+  .night-picker {
+    font-size: 13px;
+  }
+  .night-picker select {
+    font-size: 15px;
+  }
+  .verdict .kicker {
+    display: none;
+  }
+  .verdict .metrics {
+    margin: 17px 0;
+  }
+  .night-choices {
+    margin-top: 17px;
+  }
+  .night-choice {
+    font-size: 16px;
+  }
+  .night-choice small {
+    margin-top: 2px;
+  }
+  .puzzle h2 {
+    font-size: 29px;
+  }
+  #explain {
+    font-size: 15px;
+  }
+  .message {
+    padding-left: 14px;
+    font-size: 17px;
+  }
+  #panel .mobile-light {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+}
+@media (min-width: 921px) {
+  #panel .mobile-light {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  [data-page="start"] h1 {
+    font-size: clamp(38px, 13.3vw, 76px);
+  }
+  .story blockquote {
+    font-size: 6.5vw;
+  }
+  .story p:first-child {
+    font-size: clamp(30px, 8.8vw, 46px);
+  }
+  .night-nav .night-picker {
+    gap: 4px;
+  }
+  .night-choice {
+    gap: 10px;
+  }
+  .verdict .scoreline {
+    margin-block: 13px;
+  }
+  body[data-atlas] h1 {
+    font-size: 36px;
+  }
+}
+.scoreline > span:last-child {
+  min-width: 0;
+  flex: 1;
+}
+.home-hour {
+  font-size: 16px;
+  min-height: 44px;
+  color: var(--gold);
+  max-width: 100%;
+  border-bottom: 1px solid var(--rule);
+}
+.home-reference .hint {
+  font-size: 15px;
+  color: var(--ink);
+}
+.watches .settle {
+  line-height: 1.35;
+  max-width: 19em;
+}
+.scoreline small {
+  font-size: 15px;
+}
+#panel .access + .resources {
+  margin-top: 8px;
+}
+@media (max-width: 620px) {
+  .scoreline {
+    gap: 12px;
+  }
+  .home-hour {
+    font-size: 14px;
+  }
+  #panel[data-page="plan"] {
+    padding-top: 76px;
+  }
+  #panel[data-page="plan"] .back {
+    margin-bottom: 4px;
+  }
+  #panel[data-page="plan"] > p {
+    margin: 10px 0;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .scoreline small {
+    font-size: 14px;
+  }
+  #panel[data-page="plan"] .puzzle {
+    padding: 14px 0;
+    margin: 15px 0;
+  }
+  #panel[data-page="plan"] #skyLesson {
+    max-height: 19svh;
+  }
+  #panel[data-page="plan"] h1 {
+    font-size: clamp(28px, 8.8vw, 40px);
+  }
+  #panel[data-page="plan"] .puzzle .kicker {
+    margin-bottom: 8px;
+  }
+  .watch-grid .count .den {
+    margin-left: 1px;
+  }
 }

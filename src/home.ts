@@ -1,6 +1,5 @@
 import { icon } from "./icons";
 import { showScreen } from "./analytics";
-import "@fontsource-variable/manrope/wght.css";
 import "./home.css";
 import { extra, get, type Place } from "./data";
 import { inside } from "./model";

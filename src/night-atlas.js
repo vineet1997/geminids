@@ -1,4 +1,5 @@
 import { icon } from "./icons";
+import { pinX } from "./observing.mjs";
 // A compact north-up stack of hourly composite scores, sampled from the
 // same paired cloud forecasts and sky tiles as the area comparisons.
 const palette = [
@@ -74,14 +75,14 @@ export function createAtlas(scene, data, trips) {
     const [cx, width] = range("lon"),
       [cy, height] = range("lat"),
       cos = Math.cos((cy * Math.PI) / 180);
-    const compact = h < 480 || w < 540;
+    const compact = h < 480 || w < 600;
     const k = Math.min(
       (w - (compact ? 110 : 200)) / (width * cos),
-      Math.max(60, h - (compact ? 170 : 260)) / height,
+      Math.max(60, h - (h < 480 ? 170 : 290)) / height,
       Math.min(w, h) / 1.35,
     );
     const x = (lon) => w / 2 + (lon - cx) * cos * k,
-      y = (lat) => h / 2 - (lat - cy) * k;
+      y = (lat) => h / 2 + (h < 480 ? 10 : 0) - (lat - cy) * k;
     const span = grid.n * grid.step;
     c.drawImage(
       tile,
@@ -120,19 +121,11 @@ export function createAtlas(scene, data, trips) {
         u = x(p.lon),
         v = y(p.lat);
       // Offset crowded buttons with a leader to the actual anchor.
-      let px = u;
-      for (const [a, b, origin] of marked) {
-        if (
-          Math.abs(v - b) < (compact ? 44 : 68) &&
-          Math.abs(px - a) < (compact ? (origin ? 65 : 44) : 112)
-        ) {
-          const shift = compact ? (origin ? 66 : 47) : 115;
-          const direction = u < a ? -1 : 1;
-          const edge = compact ? 24 : 68;
-          px = a + direction * shift;
-          if (px < edge || px > w - edge) px = a - direction * shift;
-        }
-      }
+      const half = Math.max(
+        22,
+        Math.ceil(el.querySelector("span").offsetWidth / 2),
+      );
+      const px = pinX(u, v, w, half, marked, compact);
       if (px !== u) {
         c.beginPath();
         c.moveTo(u, v);
@@ -145,7 +138,7 @@ export function createAtlas(scene, data, trips) {
         c.fillStyle = "#e6ffef";
         c.fill();
       }
-      marked.push([px, v, el.dataset.place === town]);
+      marked.push({ x: px, y: v, half, origin: el.dataset.place === town });
       el.style.left = px + "px";
       el.style.top = v + "px";
       for (const box of [el, el.querySelector("span")]) {
@@ -160,7 +153,10 @@ export function createAtlas(scene, data, trips) {
           ]);
       }
     });
-    c.font = "600 " + (compact ? 12 : 14) + "px Manrope, sans-serif";
+    c.font =
+      "600 " +
+      (compact ? 12 : 14) +
+      'px "Atkinson Hyperlegible Next", sans-serif';
     c.lineJoin = "round";
     c.textAlign = "center";
     const neighbours = geo?.places || [];
@@ -174,7 +170,7 @@ export function createAtlas(scene, data, trips) {
       if (
         u - r < 7 ||
         u + r > w - 7 ||
-        v < 62 ||
+        v < (h < 480 ? 62 : 94) ||
         v > h - 85 ||
         taken.some(
           ([l, t, right, b]) =>
@@ -269,7 +265,8 @@ export function createAtlas(scene, data, trips) {
       const changed = hour !== selectedHour;
       hour = selectedHour;
       host.querySelector(".atlas-key b").textContent = label;
-      if (changed && !reload) tile = texture(bytes, trips[origin].grid.n, hour);
+      if (changed && !reload && bytes)
+        tile = texture(bytes, trips[origin].grid.n, hour);
       town = origin;
       selected = area;
       pins.innerHTML =

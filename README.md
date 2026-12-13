@@ -57,6 +57,7 @@ In Vercel, open **Analytics → Pages** for the production project. Each label c
 | Can they find better skies? | `/compare` shows options. `/compare/no-improvement` and `/compare/unavailable` distinguish a valid empty result from a loading failure. |
 | Which plan do they explore? | `/plan/home` and `/plan/travel` can both be reached in one visit. |
 | Do they seek more help? | `/how-to-watch` and `/invitation-preview` count viewing the guide and drafting an invitation. |
+| Did a shared proposal open? | `/shared-plan` counts a valid public plan view. An author previewing their own link can also register. |
 | Do they use the full atlas or detailed planner? | `/map.html` and `/planner.html` count each document load. |
 
 Use the same time range for comparisons. Counts show reach, not a linked sequence per person. Reloads can count again. A preview cannot tell us whether a message was sent or someone went outdoors.

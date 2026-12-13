@@ -93,7 +93,7 @@ export async function travel(trip, signal) {
       if (used.has(name))
         name += ` (${site.lat.toFixed(2)}, ${site.lon.toFixed(2)})`;
       used.add(name);
-      const p = { name, lat: site.lat, lon: site.lon };
+      const p = { id: site.id, name, lat: site.lat, lon: site.lon };
       const detail = await loadPoint(p, n.day, signal);
       if (
         detail.n.file !== n.file ||
