@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { readGrid } from "./grid";
 import {
   choose,
   classify,
@@ -127,7 +128,7 @@ test("Phone packets equal native atlas and full 0.25° interpolation for all hou
     [9.99, 85.001],
   ];
   for (const n of meta.nights) {
-    const full = new Uint16Array(read(n.file).buffer);
+    const full = readGrid(n.file);
     for (const [lat, lon] of points) {
       const p = { name: "test", lat, lon },
         r = region(p);
@@ -142,7 +143,7 @@ test("Phone packets equal native atlas and full 0.25° interpolation for all hou
       );
       const raw = source[(y % 600) * 600 + (x % 600)];
       const tile = read("local/" + r.sky);
-      const wx = new Uint16Array(read("local/" + r.weather + n.file).buffer);
+      const wx = readGrid("local/" + r.weather + n.file);
       const data = unpack(r, tile, wx);
       assert.equal(data.sky, 10 + raw / 20);
       assert.equal(data.grid[49 * 99 + 49], raw);

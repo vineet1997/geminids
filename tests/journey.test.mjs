@@ -57,10 +57,6 @@ test("India journeys match point data, pin scores and map cells", async () => {
       point.checks.map((c) => (c.h < 2 ? 0 : c.low)),
     );
     assert.equal(
-      status(point.n, point.checks, oldest(point.n) + 18 * 3600000 + 1),
-      "dated",
-    );
-    assert.equal(
       status(point.n, point.checks, point.checks.at(-1).at + 1),
       "ended",
     );
@@ -68,6 +64,15 @@ test("India journeys match point data, pin scores and map cells", async () => {
     assert.equal(late.home.windows[0], null);
     assert.ok(late.homeHour >= 6);
   }
+});
+test("expiry applies only while there are checks left in the night", () => {
+  const issue = "2026-12-13T00:00:00Z";
+  const night = { gfs: issue, aod: issue, ifs: issue };
+  const expiry = oldest(night) + 18 * 3600000;
+  const checks = [{ at: Date.parse("2026-12-13T23:00:00Z") }];
+  assert.equal(status(night, checks, expiry), "current");
+  assert.equal(status(night, checks, expiry + 1), "dated");
+  assert.equal(status(night, checks, checks[0].at + 1), "ended");
 });
 test("skip isolated improvements, elapsed checks and split forecasts", () => {
   const p = { lat: 27, lon: 78, checks: [null, { high: 10 }, { high: 10 }] };

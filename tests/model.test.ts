@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { readGrid } from "./grid";
 import {
   assess,
   defaults,
@@ -90,7 +91,7 @@ test("All 715,716 packed weather records, model cycles and dimensions", () => {
         Date.parse(run) < timeUTC(n.day, 0).valueOf() &&
           Date.parse(run) <= Date.parse(m.generated),
       );
-    const grid = new Uint16Array(read(n.file).buffer.slice(0));
+    const grid = readGrid(n.file);
     assert.equal(grid.length, 9 * 141 * 141 * 6);
     for (let i = 0; i < grid.length; i += 6) {
       assert.ok(

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { readGrid } from "./grid";
 import { searchAreas, type Row } from "../src/nearby";
 import { classify, region, evaluate, unpack, type Check } from "../src/point";
 import type { Forecast } from "../src/data";
@@ -101,7 +102,7 @@ test("Area scores for India anchors reproduce phone scores across all four night
       const data = unpack(
         r,
         read("local/" + r.sky),
-        new Uint16Array(read("local/" + r.weather + n.file).buffer),
+        readGrid("local/" + r.weather + n.file),
       );
       assert.deepEqual(
         found[4],

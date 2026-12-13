@@ -65,7 +65,7 @@ The program checks successive six-hour cycles separately for each product. It re
 
 [GitHub Actions](https://github.com/vineet1997/geminids/actions/workflows/forecast.yml) checks for complete weather cycles at 05:42, 11:42, 17:42 and 23:42 UTC on 12–15 December 2026. In India those times are 11:12 am, 5:12 pm, 11:12 pm and 5:12 am the following day. These are scheduled checks. The data age comes from the actual model runs.
 
-The workflow also runs when its own configuration changes or when started manually on the default branch. The date guard applies to all three triggers. It runs only in `vineet1997/geminids`. Set the Actions repository variable `REFRESH_GEMINIDS` to `0` to pause it.
+The workflow also runs after changes to the weather pipeline, workflow or tests and when started manually on main. The date guard applies to all three triggers. It runs only in `vineet1997/geminids`. Set the Actions repository variable `REFRESH_GEMINIDS` to `0` to pause it.
 
 1. Python checks the NOAA and ECMWF runs, retaining the last complete snapshot on failure. Run the offline recovery checks with `python -m unittest discover -s tests -p 'test_*.py'`.
 2. The runner rebuilds regional files and tests the snapshot and app. Only changed weather grids and their manifest are committed. Unchanged data keeps its issue time.
