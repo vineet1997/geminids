@@ -14,6 +14,49 @@ const states = Object.assign(Object.create(null), {
   "Jodiya Bandar": "Gujarat",
 });
 const location = ({ lat, lon }) => [lat, lon].join(",");
+export function internationalLinks(site, night, now = Date.now()) {
+  if (site.private || !site.areaKey) throw Error("Only public destinations");
+  const date = (t) => new Date(t).toISOString().slice(0, 10);
+  const query = site.name + ", " + site.label;
+  const checkin = date(night),
+    checkout = date(night + 86400000);
+  const localDay = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: site.zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(now));
+  const late = checkin < localDay;
+  const dy = 20 / 111.2,
+    dx = dy / Math.cos((site.lat * Math.PI) / 180);
+  return {
+    late,
+    maps: url("https://www.google.com/maps/dir/", {
+      api: "1",
+      destination: location(site),
+      travelmode: "driving",
+    }),
+    airbnb: url(
+      "https://www.airbnb.com/s/" +
+        encodeURIComponent(query.replaceAll(", ", "--").replaceAll(" ", "-")) +
+        "/homes",
+      {
+        query,
+        ...(late ? {} : { checkin, checkout }),
+        search_by_map: "true",
+        ne_lat: (site.lat + dy).toFixed(5),
+        ne_lng: Math.min(180, site.lon + dx).toFixed(5),
+        sw_lat: (site.lat - dy).toFixed(5),
+        sw_lng: Math.max(-180, site.lon - dx).toFixed(5),
+      },
+    ),
+    hotels: url("https://www.google.com/travel/hotels", {
+      q:
+        `Hotels near ${query}` +
+        (late ? "" : ` from ${checkin} to ${checkout}`),
+    }),
+  };
+}
 function url(base, params) {
   const target = new URL(base);
   target.search = new URLSearchParams(params).toString();

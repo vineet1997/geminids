@@ -112,7 +112,7 @@ export function mapScore(tile, lat, lon, hour, e) {
     ).score,
   );
 }
-export function pinHours(point, meta, tile) {
+export function pinHours(point, meta, tile, namedZone) {
   const { lat, lon } = point;
   const { mag, field } = sample(tile, lat, lon);
   const raw = new ArrayBuffer(meta.hours * 12),
@@ -120,7 +120,7 @@ export function pinHours(point, meta, tile) {
   for (let t = 0; t < meta.hours; t++)
     for (let k = 0; k < 6; k++)
       view.setUint16(t * 12 + 2 * k, field(t, k), true);
-  const zone = lookup(lat, lon === 180 ? -180 : lon);
+  const zone = namedZone ?? lookup(lat, lon === 180 ? -180 : lon);
   const site = {
     ...point,
     index: 0,

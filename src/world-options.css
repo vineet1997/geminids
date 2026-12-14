@@ -1,0 +1,192 @@
+#panel[data-page="world-places"] {
+  width: min(88%, 1020px);
+  padding: clamp(92px, 13vh, 140px) 0 64px;
+}
+.world-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(42px, 7vw, 110px);
+}
+.world-compare h1,
+.world-empty h1 {
+  font-size: clamp(42px, 4.6vw, 66px);
+  margin: 18px 0 8px;
+}
+.world-compare .home-ceiling,
+.world-empty p {
+  color: var(--muted);
+  margin: 12px 0 20px;
+}
+.home-ceiling b {
+  color: var(--ink);
+  font-weight: 500;
+}
+#world-overview {
+  display: block;
+  width: 100%;
+  max-width: 418px;
+  border-radius: 50% 50% 8px 8px/10% 10% 8px 8px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.world-empty {
+  max-width: 580px;
+  margin: auto;
+}
+.travel-hint {
+  color: var(--muted);
+  font-size: 16px;
+  padding-bottom: 12px;
+}
+.travel-row {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  padding: 21px 0;
+  border-top: 1px solid var(--rule);
+}
+.travel-row:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+.travel-row:hover .place-id,
+.travel-row:focus-visible .place-id {
+  background: var(--ink);
+}
+.place-id {
+  background: var(--gold);
+  display: inline-grid;
+  place-content: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-weight: 600;
+  color: var(--paper);
+}
+.place-info strong {
+  display: block;
+  font: 400 25px/1.21 var(--display);
+  overflow-wrap: anywhere;
+}
+.place-info small {
+  font-size: 15px;
+}
+.place-rating {
+  font: 400 34px/1 var(--display);
+  color: var(--gold);
+  white-space: nowrap;
+}
+.place-rating small {
+  font: 400 15px var(--body);
+}
+.place-times {
+  display: flex;
+  grid-column: 2/4;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.place-times b {
+  color: var(--ink);
+  font-weight: 500;
+  margin-left: 3px;
+  white-space: nowrap;
+}
+.place-times [data-countdown],
+.next-world {
+  color: var(--gold);
+}
+.next-world {
+  font-size: 16px;
+}
+.travel-note,
+#panel .world-access {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  margin-top: 14px;
+}
+.world-tools,
+.compare-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.compare-foot {
+  margin-top: 12px;
+}
+.compare-foot details {
+  margin: 0;
+  border: none;
+  font-size: 15px;
+}
+.compare-foot summary {
+  font-size: 14px;
+  gap: 10px;
+}
+.compare-foot details[open] {
+  width: 100%;
+}
+.compare-foot #world-status:empty {
+  display: none;
+}
+.world-tools .text {
+  margin: 6px 0 0;
+}
+.world-tools + .text {
+  margin: 0;
+}
+@media (max-width: 850px) {
+  #panel[data-page="world-places"] {
+    max-width: 550px;
+    padding: 78px 0 50px;
+  }
+  .world-compare {
+    display: block;
+  }
+  .world-compare h1 {
+    margin: 10px 0 6px;
+    font-size: 37px;
+  }
+  .world-compare .home-ceiling {
+    margin: 0 0 10px;
+    font-size: 16px;
+  }
+  #world-overview {
+    max-width: 270px;
+    margin: 0 auto 16px;
+  }
+  .travel-row {
+    padding: 14px 0;
+    gap: 6px 8px;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+  }
+  .place-id {
+    width: 27px;
+    height: 27px;
+  }
+  .place-info strong {
+    font-size: 22px;
+  }
+  .place-rating {
+    font-size: 30px;
+  }
+  .place-times {
+    column-gap: 10px;
+    grid-column: 1/4;
+    justify-content: space-between;
+  }
+  .place-times b {
+    display: block;
+    margin: 0;
+  }
+  .travel-hint {
+    font-size: 14px;
+    padding-bottom: 8px;
+  }
+}

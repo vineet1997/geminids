@@ -1,4 +1,5 @@
 import "./night.css";
+import "./world-options.css";
 import {
   directoryWorld,
   forecastWorld,
@@ -9,6 +10,7 @@ import {
   windowText,
 } from "./world.mjs";
 import { worldView } from "./world-view.js";
+import { comparison, drawOverview, countdown } from "./world-options.js";
 import { distance } from "./nearby";
 import {
   clock,
@@ -340,7 +342,7 @@ function nightChoice(action, sceneName, title, detail) {
 function welcome() {
   return `<div class="kicker">Worldwide <span aria-hidden="true">✦</span> 12–16 December 2026</div>
  <h1 tabindex="-1">The Geminids</h1>
- <p class="promise">Find your best hour for shooting stars. See where nearby skies could give you a better view.</p>
+ <p class="promise">Find your best hour for shooting stars. Compare nearby towns if you’re up for a trip.</p>
  <div class="search-area">
  <label for="query" class="sr">Where are you starting from?</label>
  <div class="searchbar"><i data-glyph="search" aria-hidden="true"></i>
@@ -434,6 +436,20 @@ function render(adjusting = false) {
     case "start":
       html = welcome();
       break;
+    case "world-search":
+      html =
+        head("From " + esc(state.site.name), "Looking for better skies.") +
+        '<p role="status" id="world-progress">Checking nearby towns for two hours of better viewing on the same night.</p>';
+      break;
+    case "world-places":
+      html = comparison(state, btn);
+      break;
+    case "world-missing":
+      html =
+        head("From " + esc(state.site.name), "Let’s check again.") +
+        "<p>The forecast may have changed or part of the map didn’t load. Refresh your forecast before comparing towns.</p>" +
+        btn("world-recover", "Refresh my forecast");
+      break;
     case "world":
       html = worldView(
         state,
@@ -442,6 +458,7 @@ function render(adjusting = false) {
           metrics,
           note,
           puzzle,
+          provider,
           mapsIcon: provider("maps"),
           setPicker: (control) => {
             cityPicker = control;
@@ -764,6 +781,8 @@ function render(adjusting = false) {
     html +
     (["plan", "away", "places"].includes(page) ? fresh : "");
   if (page === "start") setupSearch();
+  if (page === "world-places" && state.result.overview)
+    drawOverview(el("world-overview"), state.result.overview);
   panel
     .querySelector("details")
     ?.addEventListener("toggle", (e) =>
@@ -783,7 +802,11 @@ function render(adjusting = false) {
     showScreen(
       page === "world" && Date.now() - state.world.oldest > 18 * 3600000
         ? "dated"
-        : page,
+        : page === "world" && state.site.areaKey
+          ? "world-destination"
+          : page === "world-places" && !state.result.areas.length
+            ? "world-empty"
+            : page,
     );
 }
 
@@ -1009,15 +1032,48 @@ async function locateCity(point) {
       message("City search couldn’t load. Try a town name.");
   }
 }
+async function worldData(site, signal) {
+  if (site.areaKey) {
+    const { areaForecast } = await import("./world-travel.mjs");
+    return areaForecast(site, signal);
+  }
+  if (site.private) {
+    const { pinForecast } = await import("./global-grid.mjs");
+    return pinForecast(site, signal);
+  }
+  return { site, world: await forecastWorld(site, signal) };
+}
+async function findWorld(replace = false, at = state.at) {
+  const signal = controller();
+  const { site, world, sharedAt } = state;
+  display({ page: "world-search", site, world, at, sharedAt }, replace);
+  try {
+    const { discover } = await import("./world-travel.mjs");
+    const result = await discover(
+      { site, world, at },
+      signal,
+      Date.now(),
+      (count) => {
+        if (!signal.aborted && el("world-progress"))
+          el("world-progress").textContent =
+            "Compared " +
+            count.toLocaleString("en") +
+            " towns so far. Checking the next stretch of sky…";
+      },
+    );
+    if (signal.aborted) return;
+    if (Date.now() >= result.expires) throw Error("Expired");
+    display({ ...state, page: "world-places", result }, true);
+  } catch {
+    if (!signal.aborted) display({ ...state, page: "world-missing" }, true);
+  }
+}
 async function selectWorld(site, at = null, replace = false, sharedAt = null) {
   const signal = controller();
   display({ page: "world-loading", site, at, sharedAt, hour: null }, replace);
   try {
     let world;
-    if (site.private) {
-      const { pinForecast } = await import("./global-grid.mjs");
-      ({ site, world } = await pinForecast(site, signal));
-    } else world = await forecastWorld(site, signal);
+    ({ site, world } = await worldData(site, signal));
     if (signal.aborted) return;
     const chosen = at ?? nightOptions(world.checks, Date.now())[0]?.winner.at;
     display({ ...state, site, world, at: chosen, page: "world" }, true);
@@ -1032,13 +1088,16 @@ async function shareWorld() {
   const output = el("world-status");
   output.textContent = "Checking the latest forecast…";
   try {
-    const next = await forecastWorld(site, controller());
-    if (state !== saved) return;
+    const { world: next } = await worldData(site, controller());
+    if (state !== saved || state.at !== at) return;
     if (
       next.oldest !== world.oldest ||
       next.meta.start !== world.meta.start ||
-      next.meta.chunks[Math.floor(site.index / 256)] !==
-        world.meta.chunks[Math.floor(site.index / 256)] ||
+      JSON.stringify(next.meta.runs) !== JSON.stringify(world.meta.runs) ||
+      (!site.areaKey &&
+        next.meta.chunks[Math.floor(site.index / 256)] !==
+          world.meta.chunks[Math.floor(site.index / 256)]) ||
+      Date.now() - next.oldest > 18 * 3600000 ||
       !next.checks.some(
         (c) => c.at === at && c.at >= Date.now() && c.ceiling > 0,
       )
@@ -1049,7 +1108,10 @@ async function shareWorld() {
           "Forecast updated. Review this hour before sharing.";
       return;
     }
-    const link = location.origin + "/#world-" + site.id + "-" + at;
+    const hash = site.areaKey
+      ? (await import("./world-travel.mjs")).areaHash(site, at)
+      : "#world-" + site.id + "-" + at;
+    const link = location.origin + "/" + hash;
     const text =
       "Geminids · " +
       site.name +
@@ -1061,7 +1123,9 @@ async function shareWorld() {
       link;
     try {
       await navigator.clipboard.writeText(text);
-      output.textContent = "Copied the city, local hour and forecast link.";
+      output.textContent = site.areaKey
+        ? "Copied the town, local hour and forecast link. Your starting point stays private."
+        : "Copied the city, local hour and forecast link.";
     } catch {
       output.textContent = text;
     }
@@ -1152,6 +1216,13 @@ async function find() {
 }
 function current() {
   const { trip, page } = state;
+  if (page === "world-places" && Date.now() >= state.result.expires) {
+    display({ ...state, page: "world-missing" }, true);
+    return false;
+  }
+  if (page === "world-places")
+    for (const label of panel.querySelectorAll("[data-countdown]"))
+      label.textContent = countdown(Number(label.dataset.countdown));
   if (
     page === "world" &&
     el("world-hour") &&
@@ -1202,6 +1273,7 @@ window.onpopstate = ({ state: i }) => {
   if (!Number.isInteger(i) || !stack[i]) return;
   active?.abort();
   state = stack[(index = i)];
+  if (state.page === "world-search") return findWorld(true);
   if (state.page === "world-loading")
     return selectWorld(state.site, state.at, true, state.sharedAt);
   if (state.trip) activate(state.trip);
@@ -1215,6 +1287,7 @@ window.onpopstate = ({ state: i }) => {
 };
 document.addEventListener("visibilitychange", () => {
   if (document.querySelector("dialog.near-sky[open]")) return;
+  if (!document.hidden && state.page === "world-places") return current();
   if (!document.hidden && state.page === "world")
     return selectWorld(state.site, state.at, true, state.sharedAt);
   if (!document.hidden) void recheck();
@@ -1251,6 +1324,14 @@ document.addEventListener("click", async (e) => {
   const a = b.dataset.act;
   if (a === "back") return history.back();
   if (!current()) return;
+  if (a === "world-find") return findWorld();
+  if (a === "world-next" && state.result?.next)
+    return findWorld(true, state.result.next.at);
+  if (a === "world-recover") return selectWorld(state.site, null, true);
+  if (a.startsWith("world-go-") && state.page === "world-places") {
+    const area = state.result.areas[Number(a.slice(9))];
+    if (area) return selectWorld(area.site, area.chosen.at);
+  }
   if (a === "pin-maps" && state.site.private)
     return window.open(mapsUrl(state.site), "_blank", "noopener,noreferrer");
   if (a === "world-map") {
@@ -1385,6 +1466,20 @@ async function followPlan(hash) {
 if (!redirectToMap) {
   opening(sky, showScreen);
   if (location.hash.startsWith("#g26")) void followPlan(location.hash);
+  if (location.hash.startsWith("#area-")) {
+    const hash = location.hash;
+    history.replaceState(0, "", location.pathname);
+    import("./world-travel.mjs")
+      .then((m) => m.sharedArea(hash))
+      .then(({ site, at }) => {
+        if (index === 0 && !input()?.value)
+          return selectWorld(site, at, false, at);
+      })
+      .catch(() => {
+        if (input() && !input().value)
+          message("This area plan is unavailable. Search for a city instead.");
+      });
+  }
   if (location.hash.startsWith("#world-")) {
     const plan = readWorldPlan(location.hash);
     history.replaceState(0, "", location.pathname);
