@@ -13,6 +13,8 @@ on:
   schedule:
     - cron: '42 5,11,17,23 12-16 12 *'
     - cron: '17 1,7,13,19 12-16 12 *'
+    # Retry delayed 00 UTC cloud data ahead of the 12 UTC expiration.
+    - cron: '23 10 14-15 12 *'
 permissions:
   contents: write
 concurrency: geminids-forecast

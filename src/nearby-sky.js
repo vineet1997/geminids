@@ -135,27 +135,36 @@ function scoreLayer(meta, at, onError) {
   return new Score({ keepBuffer: 1, updateWhenIdle: true });
 }
 
-function townNames(map, cities, origin) {
+function townNames(map, cities, pins) {
   const group = L.layerGroup().addTo(map);
   function refresh() {
     group.clearLayers();
     const { x: w, y: h } = map.getSize(),
-      center = map.getCenter().lng;
+      { lat, lng: center } = map.getCenter();
+    const markers = pins()
+      .filter((pin) => pin && map.hasLayer(pin))
+      .map((pin) => map.latLngToContainerPoint(pin.getLatLng()));
     const busy = [];
     for (const city of cities) {
-      if (
-        (city.id === origin.id && !origin.private) ||
-        Math.abs(city.lat - map.getCenter().lat) > 4
-      )
-        continue;
+      if (Math.abs(city.lat - lat) > 4) continue;
       const lon = city.lon + 360 * Math.round((center - city.lon) / 360);
       const pos = [city.lat, lon],
         p = map.latLngToContainerPoint(pos);
+      const margin = Math.min(85, city.name.length * 4 + 8);
+      const overlap = (y) =>
+        markers.some(
+          (m) => Math.abs(m.x - p.x) < margin + 12 && Math.abs(m.y - y) < 25,
+        );
+      const offset = overlap(p.y) ? (overlap(p.y - 32) ? 32 : -32) : 0;
+      p.y += offset;
       if (
-        p.x < 12 ||
-        p.y < 12 ||
-        p.x > w - 12 ||
-        p.y > h - 12 ||
+        overlap(p.y) ||
+        p.x < margin ||
+        p.y < 16 ||
+        p.x > w - margin ||
+        p.y > h - 20 ||
+        (p.y > h - 88 && p.x < 300 + margin) ||
+        (p.y < 96 && p.x > w - 60 - margin) ||
         busy.some((b) => Math.abs(b.x - p.x) < 115 && Math.abs(b.y - p.y) < 46)
       )
         continue;
@@ -166,6 +175,7 @@ function townNames(map, cities, origin) {
           className: "sky-town",
           html: label,
           iconSize: [0, 0],
+          iconAnchor: [0, -offset],
         }),
         keyboard: false,
         interactive: false,
@@ -174,7 +184,7 @@ function townNames(map, cities, origin) {
       busy.push(p);
     }
   }
-  map.on("moveend", refresh);
+  map.on("moveend pinchange", refresh);
   refresh();
 }
 const score = (v) => (v / 10).toFixed(1);
@@ -250,7 +260,7 @@ export function openSky({ world, site, at }, plan) {
   };
   directoryWorld()
     .then(({ cities }) => {
-      if (box.open) townNames(map, cities, site);
+      if (box.open) townNames(map, cities, () => [home, pin]);
     })
     .catch(() => error("City names unavailable."));
   const marker = (pos, cl) =>
@@ -270,6 +280,7 @@ export function openSky({ world, site, at }, plan) {
     pin?.remove();
     actions.hidden = true;
     map.setView(origin, 9);
+    map.fire("pinchange");
     output(start.low, site.name, "Tap the map to compare a spot at this hour.");
   }
   reset();
@@ -288,6 +299,7 @@ export function openSky({ world, site, at }, plan) {
       key = cellKey(lat, lon);
     pin?.remove();
     pin = marker(pos, "sky-point");
+    map.fire("pinchange");
     actions.hidden = true;
     if (!key) {
       read.textContent =
