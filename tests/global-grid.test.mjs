@@ -6,10 +6,10 @@ import {
   cycle,
   pinHours,
   mapScore,
-  mapsUrl,
   loadGrid,
 } from "../src/global-grid.mjs";
 import { ephemeris } from "../src/model.ts";
+import { mapsUrl } from "../src/world.mjs";
 import { worldView } from "../src/world-view.js";
 
 const meta = {
@@ -95,6 +95,7 @@ test("a private pin uses local dates, the same conservative map score and no sha
     now,
   );
   assert.match(view, /world-map/);
+  assert.match(view, /pin-maps/);
   assert.doesNotMatch(view, /world-share|City centre|51\.51/);
 });
 test("reject packets that have the right length but wrong hash", async (t) => {

@@ -647,6 +647,12 @@ blockquote,
 .city-plan .text {
   margin-top: 10px;
 }
+.pin-maps,
+.pin-actions a {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
 .city-plan #world-status {
   overflow-wrap: anywhere;
   user-select: text;

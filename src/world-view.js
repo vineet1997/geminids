@@ -41,7 +41,7 @@ export function worldView(state, ui, now) {
     label = escape(site.label),
     zone = site.zone;
   const heading = `<h1 tabindex="-1" class="${name.length > 14 ? "long-name" : ""}">${name}</h1>`;
-  const location = `<small class="city-label">${site.private ? "Map point · " + label : label + " · City centre"}</small>`;
+  const location = `<small class="city-label">${site.private ? label : label + " · City centre"}</small>`;
   const retry = btn("world-refresh", "Check again");
   const runs = world.meta.runs;
   const stamp = (t) => localDate(zone, t) + " local time";
@@ -108,14 +108,14 @@ export function worldView(state, ui, now) {
   ui.setPicker?.(picker);
   return `<div class="verdict"><div>${heading}${location}
     <div class="scoreline"><span class="points">${points(c.low)}<span>/10</span></span><span><b>${c.label}${c.split ? "" : " viewing"}</b><small>${title}</small></span></div>
-    <div class="city-time">${hours}<small>${name} time · ${cityZone}</small></div>
+    <div class="city-time">${hours}<small>${site.private ? "Local" : name} time · ${cityZone}</small></div>
     <p class="outlook">${advice(c, active.ceiling)}</p>
     ${metrics(site.mag, { ...c, gfs: Math.round(c.gfs), ifs: Math.round(c.ifs), moon: c.moon > 0 })}</div>
     <div class="night-choices city-plan"><h2>${preparation}</h2>
     <p>${c.low < 30 ? (Math.max(c.gfs, c.ifs) > 70 ? "Skip the alarm. If there’s a break in the clouds, look up away from streetlights." : "Skip the alarm. Try a short watch somewhere with a wide view, away from streetlights.") : "Find a wide view away from lamps. Give your eyes 20–30 minutes to adjust, then take in the whole sky."}</p>
     ${relative}
     ${btn("world-map", "Explore nearby skies")}
-    ${site.private ? "" : btn("world-share", c.low < 30 ? "Share this forecast" : "Share this viewing hour", "text")}
+    ${site.private ? btn("pin-maps", (ui.mapsIcon ?? "") + "Open pin in Google Maps ↗", "text pin-maps") : btn("world-share", c.low < 30 ? "Share this forecast" : "Share this viewing hour", "text")}
     <div id="world-status" role="status"></div>
     ${btn("outside", "Try the shooting star puzzle", "text")}</div></div>
     <div class="receipts">${credit}${report}</div>`;

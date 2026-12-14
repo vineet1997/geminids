@@ -5,14 +5,9 @@ import { ephemeris } from "./model.ts";
 import { roads } from "./map.ts";
 import { distance } from "./nearby.ts";
 import { get } from "./data.ts";
-import { directoryWorld, localDate } from "./world.mjs";
-import {
-  loadGrid,
-  cellKey,
-  mapScore,
-  pinHours,
-  mapsUrl,
-} from "./global-grid.mjs";
+import { directoryWorld, localDate, mapsUrl } from "./world.mjs";
+import { provider } from "./icons";
+import { loadGrid, cellKey, mapScore, pinHours } from "./global-grid.mjs";
 
 const palette = [
   [39, 35, 66],
@@ -42,6 +37,22 @@ function coast(x, y) {
       }),
     );
   return coasts.get(key);
+}
+async function onLand(lat, lon) {
+  const x = Math.min(17, Math.floor((lon + 180) / 20)),
+    y = Math.floor((lat + 80) / 20);
+  const u = (lon + 180 - x * 20) * 1000,
+    v = (lat + 80 - y * 20) * 1000;
+  let inside = false;
+  for (const ring of await coast(x, y)) {
+    for (let i = 1; i < ring.length; i++) {
+      const [a, b] = ring[i - 1],
+        [c, d] = ring[i];
+      if (b > v !== d > v && u < a + ((c - a) * (v - b)) / (d - b))
+        inside = !inside;
+    }
+  }
+  return inside;
 }
 async function land(ctx, bounds, project) {
   const tasks = [];
@@ -189,7 +200,7 @@ export function openSky({ world, site, at }, plan) {
  <div class="sky-actions"><button class="recenter">Recenter</button><button class="center-pin">Check centre</button><button class="streets" aria-pressed="false">Roads</button></div>
  <div class="sky-error" role="status"></div></div>
  <footer><div class="sky-readout" aria-live="polite"></div>
- <div class="pin-actions" hidden><button class="pin-plan primary">See best hours</button><a target="_blank" rel="noopener noreferrer">Google Maps ↗</a></div>
+ <div class="pin-actions" hidden><button class="pin-plan primary">See best hours</button><a target="_blank" rel="noopener noreferrer">${provider("maps")}Google Maps ↗</a></div>
  <details><summary>About the map</summary><p>Brighter greens mean better viewing at the same instant. We use the lower of two cloud scores, with haze, visibility, sky glow, moonlight, twilight and shower height. Sky glow cells are about 1 km across. Weather samples are 0.25° apart. Pin clocks are approximate near borders.</p>
  <p>Check access and local conditions yourself. Coastlines are approximate. Turning on roads sends map areas to OpenFreeMap. The Google Maps link shares the selected coordinates with Google.</p>
  <p>NOAA · <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</a> adapted © 2026 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://djlorenz.github.io/astronomy/lp/">Lorenz 2025</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a></p></details></footer>`;
@@ -254,6 +265,7 @@ export function openSky({ world, site, at }, plan) {
   const valid = () =>
     box.open && Date.now() <= at && Date.now() - oldest <= 18 * 3600000;
   function reset() {
+    if (!valid()) return fresh();
     ticket++;
     pin?.remove();
     actions.hidden = true;
@@ -284,7 +296,10 @@ export function openSky({ world, site, at }, plan) {
     }
     read.textContent = "Checking this spot…";
     try {
-      const tile = await loadGrid(meta, key);
+      const [tile, landPoint] = await Promise.all([
+        loadGrid(meta, key),
+        onLand(lat, lon),
+      ]);
       if (task !== ticket || !valid()) return;
       const point = { lat, lon, name: "Map pin", private: true };
       const { site: target, checks } = pinHours(point, meta, tile);
@@ -296,10 +311,13 @@ export function openSky({ world, site, at }, plan) {
       const km = distance(site, point);
       output(
         c.low,
-        `${km < 1 ? "Under 1" : Math.round(km)} km from ${site.name} (${score(start.low)}/10) · ${c.label}`,
+        landPoint
+          ? `${km < 1 ? "Under 1" : Math.round(km)} km from ${site.name} (${score(start.low)}/10) · ${c.label}`
+          : "This pin may be over water. Check the coastline.",
         `${clock(target.zone, at)} · Cloud ${Math.round(c.gfs)}% / ${Math.round(c.ifs)}% · Visibility ${c.vis.toFixed(1)} km · ${Math.round(c.temp)}°C`,
       );
       actions.hidden = false;
+      q(".pin-plan").hidden = !landPoint;
       q(".pin-actions a").href = mapsUrl(point);
       q(".pin-plan").onclick = () => {
         if (!valid()) return;
@@ -318,6 +336,7 @@ export function openSky({ world, site, at }, plan) {
   resize.observe(q(".sky-map"));
   function fresh() {
     if (valid()) return;
+    if (!box.open) return;
     layer.remove();
     actions.hidden = true;
     read.textContent =

@@ -2,6 +2,9 @@ import { assess, geometry, ephemeris } from "./model.ts";
 import { classify } from "./point.ts";
 
 const hour = 3600000;
+export function mapsUrl({ lat, lon }) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)}%2C${lon.toFixed(6)}`;
+}
 const hashPattern = /^[a-f0-9]{64}$/;
 export const normalize = (s) =>
   s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();

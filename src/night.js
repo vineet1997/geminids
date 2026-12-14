@@ -3,6 +3,7 @@ import {
   directoryWorld,
   forecastWorld,
   matchCities,
+  mapsUrl,
   nightOptions,
   readWorldPlan,
   windowText,
@@ -441,6 +442,7 @@ function render(adjusting = false) {
           metrics,
           note,
           puzzle,
+          mapsIcon: provider("maps"),
           setPicker: (control) => {
             cityPicker = control;
           },
@@ -1249,6 +1251,8 @@ document.addEventListener("click", async (e) => {
   const a = b.dataset.act;
   if (a === "back") return history.back();
   if (!current()) return;
+  if (a === "pin-maps" && state.site.private)
+    return window.open(mapsUrl(state.site), "_blank", "noopener,noreferrer");
   if (a === "world-map") {
     const saved = state;
     b.disabled = true;

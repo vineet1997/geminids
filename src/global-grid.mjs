@@ -1,6 +1,7 @@
 import lookup from "@photostructure/tz-lookup";
 import { cityHours, digest, worldSnapshot } from "./world.mjs";
 import { assess, geometry } from "./model.ts";
+import { distance } from "./nearby.ts";
 
 const host = "https://tiles.vineet.cc/v1/";
 const indexes = new Map(),
@@ -131,12 +132,25 @@ export function pinHours(point, meta, tile) {
   return { site, checks: cityHours(site, meta, raw) };
 }
 export async function pinForecast(point, signal) {
-  const { meta, oldest } = await worldSnapshot(signal);
+  const { meta, oldest, directory } = await worldSnapshot(signal);
   const tile = await loadGrid(meta, cellKey(point.lat, point.lon));
   signal.throwIfAborted();
   const { site, checks } = pinHours(point, meta, tile);
+  let nearest,
+    km = 100;
+  for (const city of directory.cities) {
+    if (Math.abs(point.lat - city.lat) > 1) continue;
+    const next = distance(point, city);
+    if (next < km) {
+      nearest = city;
+      km = next;
+    }
+  }
+  site.label = nearest
+    ? (km < 1 ? "Near " : Math.round(km) + " km from ") +
+      nearest.name +
+      ", " +
+      nearest.code
+    : "Time zone · " + site.label;
   return { site, world: { meta, oldest, checks } };
-}
-export function mapsUrl({ lat, lon }) {
-  return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)}%2C${lon.toFixed(6)}`;
 }
