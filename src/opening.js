@@ -6,7 +6,7 @@ export function opening(sky, showScreen) {
     pause = dialog.querySelector("#pause");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const key = "geminids:film:1";
-  const durations = [6150, 6400, 6400];
+  const durations = [6700, 6200, 6600];
   let timer, started, remaining, held, part;
   function play() {
     clearTimeout(timer);
@@ -34,6 +34,7 @@ export function opening(sky, showScreen) {
     part = i;
     remaining = durations[i];
     document.body.dataset.beat = i;
+    sky.beat(i, durations[i]);
     beats.forEach((el, n) => {
       el.hidden = i !== n;
     });
@@ -64,6 +65,7 @@ export function opening(sky, showScreen) {
     if (dialog.open) dialog.close();
     delete document.body.dataset.beat;
     document.body.classList.remove("watching");
+    sky.beat(-1);
     sky.hold(false);
     sky.restart();
     document.querySelector("#panel h1")?.focus({ preventScroll: true });

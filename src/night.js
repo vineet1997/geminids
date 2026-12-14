@@ -51,6 +51,12 @@ const scene = $("#scene"),
   panel = $("#panel"),
   overlay = $("#overlay");
 const sky = startSky(scene);
+const gallery = $("#lights-out");
+gallery.onclick = () => gallery.close();
+gallery.onclose = () => {
+  scene.classList.remove("dim");
+  sky.sync();
+};
 const data = Object.create(null),
   trips = Object.create(null);
 const atlas = createAtlas(scene, data, trips);
@@ -59,7 +65,6 @@ let state = {
   area: null,
   hour: null,
   town: null,
-  dim: false,
   traced: false,
 };
 const stack = [];
@@ -144,32 +149,32 @@ const cloud = (c) =>
 const limits = {
   sky: [
     "City lights hide faint streaks, even on a clear night.",
-    "Travel for darker skies",
+    "Look for darker skies",
     "City lights",
   ],
   cloud: [
     "Clouds could block most of the sky, even away from town.",
-    "Travel for clearer skies",
+    "Look for clearer skies",
     "Cloud cover",
   ],
   aod: [
     "Haze can hide a faint meteor even where the sky is dark.",
-    "Travel for less haze",
+    "Look for less haze",
     "Haze",
   ],
   vis: [
     "Poor visibility makes faint streaks hard to spot.",
-    "Travel for clearer skies",
+    "Look for clearer skies",
     "Low visibility",
   ],
   moon: [
     "Moonlight washes out the faintest streaks.",
-    "Explore better skies elsewhere",
+    "Compare other towns",
     "Moonlight",
   ],
   radiant: [
     "The shower is still low in the sky.",
-    "Travel for a better view",
+    "Compare other towns",
     "The shower’s low position",
   ],
   twilight: [
@@ -295,7 +300,8 @@ function puzzle(standalone = false) {
   </section>`;
 }
 function drawScene() {
-  const { page, town, area, dim } = state;
+  const { page, town, area } = state;
+  if (gallery.open) gallery.close();
   const mapped = page === "places" || page === "away";
   atlas.show(
     mapped,
@@ -316,27 +322,20 @@ function drawScene() {
     "clouded",
     !!town && ["home", "plan"].includes(page) && outlook(trips[town]).covered,
   );
-  scene.classList.toggle("dim", page === "home" && dim);
   sky.sync();
   if (
     page === "home" &&
     document.body.classList.contains("in-city") &&
     !outlook(trips[town]).covered
   )
-    overlay.innerHTML =
-      btn(
-        "switch",
-        dim ? icon("sun") + " Lights on" : icon("moon") + " Lights off",
-        "toggle",
-      ) +
-      `<small aria-live="polite">${dim ? "Illustration · Less city glow." : ""}</small>`;
+    overlay.innerHTML = btn("switch", icon("moon") + " Lights off", "toggle");
   else overlay.innerHTML = "";
 }
 function nightChoice(action, sceneName, title, detail) {
   return btn(
     action,
-    `<img class="vignette" width="64" height="49" alt="" src="/${sceneName}.svg"><span>${title}<small>${detail}</small></span>`,
-    "choice night-choice",
+    `<img class="vignette" width="64" height="49" alt="" src="/${sceneName}.svg"><span>${title}<small>${detail}</small></span>${icon("arrow-right", 22)}`,
+    "night-choice",
   );
 }
 function welcome() {
@@ -568,10 +567,10 @@ function render(adjusting = false) {
       ${forecastRow(town, localHour)}
       ${home.split ? btn("retry", "Check again") : ""}
       </div>
-      <div class="night-choices" role="group" aria-label="Ways to spend the night">
-      ${weak ? "" : "<h2>Where will you watch?</h2>"}
-      ${nightChoice(covered ? "outside" : "local", "terrace", covered ? "Stay in" : weak ? "Get your terrace ready" : "Stay close to home", covered ? "Four streaks, one sky puzzle" : weak ? "A blanket and a sky puzzle" : "Get your terrace ready")}
-      ${nightChoice("places", "hills", "Compare skies elsewhere", "See where you could travel on the map")}
+      <div class="night-choices watch-paths" role="group" aria-labelledby="watch-prompt">
+      <h2 id="watch-prompt">Choose your next step</h2>
+      ${nightChoice(covered ? "outside" : "local", "terrace", covered ? "Try the sky puzzle" : "Plan to watch at home", covered ? "Trace the meteors indoors" : "When and where to look")}
+      ${nightChoice("places", "hills", covered ? limits.cloud[1] : limits[home.reason][1], "See where you could travel")}
       </div></div>
       <div class="receipts">${fresh}${city ? '<div class="mobile-light">' + overlay.innerHTML + "</div>" : ""}${evidence()}</div>`;
       break;
@@ -986,7 +985,7 @@ function go(page, patch = {}) {
     if (earlier >= 0) return history.go(earlier - index);
   }
   if (page === "places" && !state.trip?.areas.length) return find();
-  display({ ...state, page, dim: false, traced: false, ...patch });
+  display({ ...state, page, traced: false, ...patch });
 }
 function activate(trip) {
   for (const key of Object.keys(data)) delete data[key];
@@ -1314,7 +1313,6 @@ panel.addEventListener("change", (e) => {
     return;
   }
   if (!e.target.matches(".hour-select,.home-hour")) return;
-  state.dim = false;
   state.hour = e.target.value === "best" ? null : Number(e.target.value);
   render(true);
 });
@@ -1385,12 +1383,9 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (a === "switch") {
-    state.dim = !state.dim;
-    drawScene();
-    const mobile = panel.querySelector(".mobile-light");
-    const target = mobile?.contains(b) ? mobile : overlay;
-    if (mobile) mobile.innerHTML = overlay.innerHTML;
-    target.querySelector("button").focus({ preventScroll: true });
+    gallery.showModal();
+    scene.classList.add("dim");
+    sky.sync();
     return;
   }
   if (a === "invite") return prepareInvite();

@@ -157,16 +157,13 @@ main {
   transition: background-color 0.6s;
   pointer-events: none;
 }
-.in-city #city,
-[data-beat="1"] #city {
+.in-city #city {
   opacity: 1;
 }
-.in-city #glow,
-[data-beat="1"] #glow {
+.in-city #glow {
   opacity: 0.9;
 }
-.in-city #hills,
-[data-beat="1"] #hills {
+.in-city #hills {
   opacity: 0;
 }
 #scene.dim #glow {
@@ -539,26 +536,11 @@ blockquote,
   padding-left: 0.6em;
   text-indent: -0.6em;
 }
-.story a {
-  display: block;
-  width: fit-content;
-  text-decoration: none;
-  margin: 25px auto 0;
-  font-size: 14px;
-  letter-spacing: 0.015em;
-  color: #e8d9c5;
-}
-.story a span {
-  margin: 0 7px;
-}
 .story p + p {
   margin: 23px auto 0;
   font-size: clamp(17px, 1.6vw, 24px);
   color: #e4e8f2;
   line-height: 1.55;
-}
-.story a:hover {
-  text-decoration: underline;
 }
 @keyframes progress {
   from {
@@ -595,14 +577,6 @@ blockquote,
     transform: translateY(-10px);
   }
 }
-@keyframes rise {
-  from {
-    transform: translateY(13%) scale(1.04);
-  }
-  to {
-    transform: none;
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
   .story section > * {
     animation: passage var(--duration) cubic-bezier(0.24, 0.56, 0.44, 1) both;
@@ -611,10 +585,6 @@ blockquote,
     animation-delay: 0.62s;
     animation-duration: calc(var(--duration) - 0.62s);
   }
-  [data-beat="0"] #hills {
-    animation: rise 6s ease-out both;
-  }
-  .watching:has(.held) #hills,
   #opening.held section > *,
   #opening.held .now:before {
     animation-play-state: paused;
@@ -762,10 +732,6 @@ blockquote,
 }
 .choice:hover:after {
   transform: translateX(4px);
-}
-.choice .vignette {
-  height: auto;
-  flex: none;
 }
 .choice small {
   font-size: 15px;
@@ -1357,14 +1323,6 @@ button.pin:hover i {
     font-size: 29px;
     margin-bottom: 14px;
   }
-  .night-choice {
-    padding: 17px 0;
-    gap: 17px;
-    font-size: 17px;
-  }
-  .night-choice small {
-    font-size: 15px;
-  }
   .receipts {
     margin: 18px 0 0;
     border: 0;
@@ -1519,9 +1477,6 @@ button.pin:hover i {
   .story p:first-child {
     font-size: clamp(34px, 9vw, 48px);
   }
-  .story a {
-    font-size: 13px;
-  }
   nav {
     gap: 16px;
   }
@@ -1635,13 +1590,6 @@ button.pin:hover i {
     font-size: 14px;
     gap: 5px;
   }
-  .night-choice .vignette {
-    width: 45px;
-  }
-  .night-choice {
-    gap: 12px;
-  }
-  .night-choice small,
   .scoreline small {
     font-size: 12px;
   }
@@ -1671,8 +1619,7 @@ button.pin:hover i {
   .story blockquote {
     font-size: min(6.15vw, 28px);
   }
-  .story p + p,
-  .story a {
+  .story p + p {
     font-size: 14px;
     margin-top: 9px;
   }
@@ -1710,9 +1657,164 @@ button.pin:hover i {
   animation-delay: 1s;
   animation-duration: calc(var(--duration) - 1s);
 }
-#opening .story section:first-child > a {
-  animation-delay: 1.45s;
-  animation-duration: calc(var(--duration) - 1.45s);
+
+/* Each still has its own depth plane. Only the small brush highlights move. */
+.nocturne,
+.nocturne > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.nocturne {
+  opacity: 0;
+  transition: opacity 1.25s;
+}
+.nocturne.loaded {
+  background: #07132a;
+}
+.nocturne .oil {
+  opacity: 0;
+}
+.nocturne:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#07123000 19%, #05102c33 38%, #030d24cd 77%, #020c2299);
+  opacity: 0;
+  transition: opacity 1.25s;
+}
+[data-beat="0"] .nocturne:after {
+  opacity: 1;
+  animation: settle-paint 1.75s ease-in-out both;
+}
+@keyframes settle-paint {
+  0%, 32% { opacity: 0.1; }
+  100% { opacity: 1; }
+}
+.watching:has(.held) .nocturne:after {
+  animation: none;
+}
+.nocturne.portrait-paint .oil {
+  mask-image: linear-gradient(black 65%, transparent 100%);
+}
+.nocturne .terraces,
+.nocturne .windows {
+  top: auto;
+}
+.nocturne .dusk {
+  background:
+    radial-gradient(ellipse 65% 44% at 64% 92%, #ffc072bd, transparent),
+    radial-gradient(ellipse 80% 46% at 12% 91%, #e8875570, transparent),
+    linear-gradient(#06112655 15%, #223353aa 55%, #bd7955 93%);
+}
+.watching .nocturne {
+  transition: none;
+}
+.watching #hills {
+  opacity: 0;
+}
+[data-beat="2"] #hills {
+  opacity: 1;
+}
+#scene.dim #city {
+  opacity: 0;
+}
+body[data-atlas] .nocturne {
+  display: none;
+}
+#opening[open] {
+  background: linear-gradient(#03092080, transparent 18%, transparent 76%, #030917b8);
+}
+#opening #skip {
+  text-shadow: 0 1px 4px #030917, 0 1px 9px #030917;
+}
+[data-beat="0"] #opening .story {
+  align-self: end;
+  padding-bottom: clamp(24px, 8vh, 110px);
+}
+[data-beat="0"] #opening .story blockquote {
+  text-align: center;
+  line-height: 1.24;
+  font-size: clamp(20px, min(6.55vw, 6.8svh), 64px);
+  text-shadow: 0 2px 20px #020a20a6;
+}
+[data-beat="0"] #opening .story blockquote span {
+  padding: 0;
+  text-indent: 0;
+}
+.watching #scene:after {
+  background:
+    linear-gradient(#0716320d 0%, #06132e26 50%, #040b1c38 75%),
+    radial-gradient(ellipse at 50% 40%, #071327a6, transparent 68%);
+}
+[data-beat="0"] #scene:after {
+  background: none;
+}
+body[data-page="home"] #scene.dim::after {
+  background: linear-gradient(transparent 50%, #02091924 75%, #030919dd) !important;
+}
+body:has(#lights-out[open]) {
+  overflow: hidden;
+}
+body[data-page="home"] :is(main > header, #panel, #overlay) {
+  transition: opacity .45s;
+}
+body:has(#lights-out[open]) :is(main > header, #panel, #overlay) {
+  opacity: 0;
+}
+#lights-out,
+#lights-out::backdrop {
+  background: none;
+}
+#lights-out[open] {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  color: var(--ink);
+  padding: 4vh 5vw;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-size: 14px;
+  text-shadow: 0 1px 6px #010510;
+  cursor: pointer;
+}
+#lights-out span {
+  padding-bottom: 12px;
+}
+#lights-out button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--gold);
+  text-shadow: inherit;
+}
+@media (max-aspect-ratio: 4/5) {
+  [data-beat="0"] #opening .story {
+    padding-bottom: 18svh;
+  }
+}
+@media (max-width: 560px) {
+  #lights-out[open] {
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    font-size: 13px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  #lights-out span {
+    padding-bottom: 4px;
+  }
+}
+@media (max-height: 480px) {
+  [data-beat="0"] #opening .story {
+    padding-bottom: 2svh;
+  }
 }
 body:not([data-page="start"]):not([data-atlas]) #scene:after {
   background: linear-gradient(
@@ -1792,12 +1894,6 @@ body.reading:not([data-atlas]) #scene:after {
   .night-choices {
     margin-top: 26px;
   }
-  .night-choice {
-    padding: 15px 0;
-  }
-  .night-choice small {
-    line-height: 1.32;
-  }
   .receipts {
     margin-top: 16px;
   }
@@ -1814,12 +1910,6 @@ body.reading:not([data-atlas]) #scene:after {
   }
   .verdict h1 {
     font-size: 46px;
-  }
-  .night-choice .vignette {
-    width: 48px;
-  }
-  .night-choice {
-    gap: 13px;
   }
   .story p:first-child {
     line-height: 1.12;
@@ -1878,9 +1968,6 @@ nav .glyph,
 }
 .verdict p.outlook {
   color: var(--ink);
-}
-.night-choice span {
-  font-weight: 600;
 }
 .night-nav {
   display: flex;
@@ -2047,12 +2134,6 @@ body[data-page="home"] .toggle {
   .night-choices {
     margin-top: 17px;
   }
-  .night-choice {
-    font-size: 17px;
-  }
-  .night-choice small {
-    margin-top: 2px;
-  }
   .puzzle h2 {
     font-size: clamp(27px, 7.8vw, 38px);
   }
@@ -2080,9 +2161,6 @@ body[data-page="home"] .toggle {
   }
   .night-nav .night-picker {
     gap: 4px;
-  }
-  .night-choice {
-    gap: 10px;
   }
   .verdict .scoreline {
     margin-block: 13px;
@@ -2157,4 +2235,134 @@ body[data-page="home"] .toggle {
 
 .verdict h1.long-name {
   font-size: clamp(1.6rem, 7.6vw, 2.5rem);
+}
+
+/* Both branches should look actionable before a pointer enters the panel. */
+.watch-paths {
+  display: grid;
+  gap: 14px;
+}
+.watch-paths h2 {
+  font-size: clamp(23px, 2.1vw, 32px);
+  margin-bottom: 4px;
+}
+.night-choice {
+  display: grid;
+  grid-template-columns: 56px 1fr 38px;
+  gap: 18px;
+  align-items: center;
+  text-align: left;
+  padding: 19px 20px;
+  border: 1px solid #ebd2ab99;
+  border-radius: 16px;
+  background: #142640f2;
+  box-shadow: 0 4px 12px #0208173d;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.night-choice .vignette {
+  width: 100%;
+  height: auto;
+}
+.night-choice small {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 400;
+  color: #d0dceb;
+}
+.night-choice .glyph {
+  width: 100%;
+  height: auto;
+  padding: 20%;
+  color: var(--paper);
+  background: var(--gold);
+  border-radius: 50%;
+}
+.night-choice:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .night-choice:hover {
+    background: #213c60;
+    border-color: var(--gold);
+    color: var(--ink);
+  }
+  .night-choice:hover .glyph {
+    background: var(--ink);
+  }
+}
+.night-choice:active {
+  background: #0d1b30;
+  border-color: var(--gold);
+  box-shadow: inset 0 2px 5px #0005;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-choice {
+    transition: background-color 150ms, border-color 150ms, transform 120ms;
+  }
+  .night-choice:active {
+    transform: scale(0.985);
+  }
+}
+@media (max-width: 1100px) {
+  .watch-paths {
+    gap: 10px;
+  }
+  .watch-paths h2 {
+    margin-bottom: 0;
+  }
+  .night-choice {
+    grid-template-columns: 42px 1fr 32px;
+    gap: 12px;
+    padding: 14px;
+    font-size: 17px;
+  }
+  .night-choice small {
+    margin-top: 2px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 440px) {
+  .night-choice {
+    grid-template-columns: 36px 1fr 29px;
+    gap: 9px;
+    padding: 11px;
+    border-radius: 12px;
+  }
+}
+@media (max-width: 620px) and (max-height: 760px) {
+  #panel[data-page="home"] {
+    padding-top: 64px;
+  }
+  #panel[data-page="home"] .night-nav {
+    margin-bottom: 4px;
+  }
+  .verdict:has(.watch-paths) p {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .verdict:has(.watch-paths) .scoreline {
+    margin-block: 8px;
+  }
+  .verdict:has(.watch-paths) .metrics {
+    margin: 12px 0;
+  }
+  .watch-paths {
+    margin-top: 14px;
+    gap: 8px;
+  }
+}
+@media (max-width: 360px) and (max-height: 670px) {
+  .night-choice {
+    padding: 7px 10px;
+    gap: 8px;
+  }
+  .watch-paths {
+    margin-top: 10px;
+  }
 }

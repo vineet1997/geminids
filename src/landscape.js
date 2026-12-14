@@ -1,3 +1,5 @@
+import { paintedNight } from "./painted-night.js";
+
 // A drawn landscape, independent of the weather and of the meteor model.
 // Render the sky and each horizon once. Only the small moving trails redraw.
 function random(seed) {
@@ -403,6 +405,7 @@ function shoot(c, w, h, x, y, length, angle, age) {
 }
 
 export function startSky(scene) {
+  const art = paintedNight(scene, random, shoot);
   const media = matchMedia("(prefers-reduced-motion: reduce)");
   const skyLayer = scene.querySelector("#stars"),
     hills = scene.querySelector("#hills"),
@@ -471,7 +474,11 @@ export function startSky(scene) {
   function sync() {
     cancelAnimationFrame(frame);
     previous = 0;
+    const inStory = document.body.classList.contains("watching");
+    const lightsOff = scene.classList.contains("dim");
+    art.lights(lightsOff);
     const quiet =
+      inStory || lightsOff ||
       document.body.classList.contains("clouded") ||
       ["outside", "plan"].includes(document.body.dataset.page);
     if ((media.matches || quiet) && drawn) {
@@ -497,8 +504,10 @@ export function startSky(scene) {
   sync();
   return {
     sync,
+    beat: art.beat,
     hold(value) {
       paused = value;
+      art.hold(value);
       sync();
     },
     restart() {
