@@ -24,7 +24,7 @@ import {
   type Stay,
 } from "./data";
 
-export function roads(onError: () => void) {
+export function roads(onError: () => void, globalMap = false) {
   let source: Promise<string> | undefined;
   class Roads extends L.GridLayer {
     createTile(coords: L.Coords, done: L.DoneCallback) {
@@ -43,9 +43,28 @@ export function roads(onError: () => void) {
         .then(async (r) => {
           if (r.status === 204) return;
           if (!r.ok) throw Error("Road service");
-          const layer = new VectorTile(
+          const layers = new VectorTile(
             new Pbf(new Uint8Array(await r.arrayBuffer())),
-          ).layers.transportation;
+          ).layers;
+          if (globalMap && layers.water) {
+            ctx.fillStyle = "rgba(4,16,31,.88)";
+            for (let j = 0; j < layers.water.length; j++) {
+              const f = layers.water.feature(j);
+              if (f.type !== 3) continue;
+              const scale = 512 / f.extent;
+              ctx.beginPath();
+              for (const ring of f.loadGeometry()) {
+                ring.forEach((p, i) =>
+                  i === 0
+                    ? ctx.moveTo(p.x * scale, p.y * scale)
+                    : ctx.lineTo(p.x * scale, p.y * scale),
+                );
+                ctx.closePath();
+              }
+              ctx.fill("evenodd");
+            }
+          }
+          const layer = layers.transportation;
           if (!layer) return;
           for (let n = 0; n < layer.length; n++) {
             const f = layer.feature(n),
@@ -88,7 +107,7 @@ export function roads(onError: () => void) {
     maxNativeZoom: 13,
     tileSize: 256,
     opacity: 0.85,
-    noWrap: true,
+    noWrap: !globalMap,
     updateWhenIdle: true,
     keepBuffer: 1,
   });

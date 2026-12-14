@@ -1,6 +1,9 @@
 {
   "buildCommand": "npm run test && npm run build",
   "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/sky-data/:layer/:file", "destination": "https://tiles.vineet.cc/v1/:layer/:file" }
+  ],
   "headers": [
     {
       "source": "/data/world/forecast.json",

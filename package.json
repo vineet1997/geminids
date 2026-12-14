@@ -24,6 +24,7 @@
     "@fontsource/newsreader": "^5.3.1",
     "@fontsource/tiro-devanagari-hindi": "^5.3.1",
     "@mapbox/vector-tile": "^2.0.4",
+    "@photostructure/tz-lookup": "^11.8.0",
     "@vercel/analytics": "^2.0.1",
     "astronomy-engine": "^2.1.19",
     "leaflet": "^1.9.4",

@@ -41,7 +41,7 @@ export function worldView(state, ui, now) {
     label = escape(site.label),
     zone = site.zone;
   const heading = `<h1 tabindex="-1" class="${name.length > 14 ? "long-name" : ""}">${name}</h1>`;
-  const location = `<small class="city-label">${label} · City centre</small>`;
+  const location = `<small class="city-label">${site.private ? "Map point · " + label : label + " · City centre"}</small>`;
   const retry = btn("world-refresh", "Check again");
   const runs = world.meta.runs;
   const stamp = (t) => localDate(zone, t) + " local time";
@@ -100,7 +100,7 @@ export function worldView(state, ui, now) {
   const report = `<details><summary>How we worked this out</summary>
     <p>At ${stamp(c.at)}, NOAA predicts ${percent(c.gfs)} cloud and ECMWF predicts ${percent(c.ifs)}. Their scores are ${points(c.g)}/10 and ${points(c.i)}/10. We use the lower score. Each hour is sampled at its midpoint.</p>
     <p>The Geminids’ starting point is ${Math.round(c.radiant)}° above the horizon. We include twilight, moonlight, the 2025 <a href="https://djlorenz.github.io/astronomy/lp/">Lorenz skyglow estimate</a> (${site.mag.toFixed(2)} mag/arcsec²), haze (AOD ${c.aod.toFixed(2)}) and visibility (${c.vis.toFixed(1)} km). Temperature ${Math.round(c.temp)}°C and humidity ${percent(c.rh)} are for comfort only.</p>
-    <p>Conditions at the <a href="https://www.geonames.org/">GeoNames</a> city centre can differ from your street. Weather grids are 0.25° apart. We interpolate the three-hourly ECMWF cloud and aerosol forecasts. This index describes viewing conditions, not meteor counts or changing shower activity.</p>
+    <p>${site.private ? "Sky glow is modelled in roughly 1 km cells. The time zone is estimated on your device. Check the clock near borders." : 'Conditions at the <a href="https://www.geonames.org/">GeoNames</a> city centre can differ from your street.'} Weather grids are 0.25° apart. We interpolate the three-hourly ECMWF cloud and aerosol forecasts. This index describes viewing conditions, not meteor counts or changing shower activity.</p>
     <p>Local issue times · NOAA GFS ${localDate(zone, runs.gfs)}, GEFS ${localDate(zone, runs.aod)}, <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF IFS</a> ${localDate(zone, runs.ifs)}. Adapted ECMWF open data © ECMWF 2026, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
     ${btn("world-refresh", "Refresh forecast", "text")}</details>`;
   const preparation =
@@ -114,7 +114,8 @@ export function worldView(state, ui, now) {
     <div class="night-choices city-plan"><h2>${preparation}</h2>
     <p>${c.low < 30 ? (Math.max(c.gfs, c.ifs) > 70 ? "Skip the alarm. If there’s a break in the clouds, look up away from streetlights." : "Skip the alarm. Try a short watch somewhere with a wide view, away from streetlights.") : "Find a wide view away from lamps. Give your eyes 20–30 minutes to adjust, then take in the whole sky."}</p>
     ${relative}
-    ${btn("world-share", c.low < 30 ? "Share this forecast" : "Share this viewing hour")}
+    ${btn("world-map", "Explore nearby skies")}
+    ${site.private ? "" : btn("world-share", c.low < 30 ? "Share this forecast" : "Share this viewing hour", "text")}
     <div id="world-status" role="status"></div>
     ${btn("outside", "Try the shooting star puzzle", "text")}</div></div>
     <div class="receipts">${credit}${report}</div>`;

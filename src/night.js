@@ -339,7 +339,7 @@ function nightChoice(action, sceneName, title, detail) {
 function welcome() {
   return `<div class="kicker">Worldwide <span aria-hidden="true">✦</span> 12–16 December 2026</div>
  <h1 tabindex="-1">The Geminids</h1>
- <p class="promise">Find a time to watch the meteor shower in your city. In India, explore darker skies nearby too.</p>
+ <p class="promise">Find your best hour for shooting stars. See where nearby skies could give you a better view.</p>
  <div class="search-area">
  <label for="query" class="sr">Where are you starting from?</label>
  <div class="searchbar"><i data-glyph="search" aria-hidden="true"></i>
@@ -355,7 +355,7 @@ function welcome() {
  <p>Each December, Earth crosses a trail of asteroid dust. A single grain can draw a streak across the sky. We call this shower the Geminids.</p>
  <p>For each hour we check cloud, haze, visibility, sky glow, moonlight, twilight and the shower’s height. We show the lower of two forecast scores. Even a perfect sky can’t guarantee a sighting.</p>
  <small>NOAA · ECMWF · 2025 Lorenz light atlas</small>
- <p>Outside India we check city centres in the <a href="https://www.geonames.org/">GeoNames</a> directory. Your exact location stays on this device. We request regional data or a group of cities. Vercel Analytics counts which screens people reach, excluding search text, coordinates and invitation text.</p></div>`;
+ <p>Search a <a href="https://www.geonames.org/">GeoNames</a> city or enter latitude, longitude. The sky atlas covers 65° south to just below 75° north. Your device checks your point using regional data. Opening a pin in Google Maps sends Google its coordinates. Vercel Analytics excludes searches, coordinates and invitation text.</p></div>`;
 }
 function resources(town, area) {
   const { maps, airbnb, hotels, region } = travelLinks(
@@ -451,7 +451,7 @@ function render(adjusting = false) {
     case "world-loading":
       html =
         head(
-          "Geminids · City forecast",
+          "Geminids · Local forecast",
           "Checking the sky over " + esc(state.site.name) + ".",
         ) +
         '<p role="status">Comparing two cloud forecasts with haze, sky glow and the height of the shower.</p>';
@@ -459,7 +459,7 @@ function render(adjusting = false) {
     case "world-error":
       html =
         head("Forecast unavailable", esc(state.site.name)) +
-        "<p>We couldn’t verify this city’s forecast. Check your connection or reload the page for updated data.</p>" +
+        "<p>We couldn’t verify this forecast. Check your connection or go back and search for a city.</p>" +
         btn("world-refresh", "Check again");
       break;
     case "loading":
@@ -996,40 +996,11 @@ async function locateCity(point) {
         );
       if (nearest([...extra, ...india]) <= nearest(regional)) return exact();
     }
-    const { cities: world } = await directoryWorld();
-    if (!field?.isConnected || field.value !== value) return;
-    const closest = world.reduce(
-      (best, p) => {
-        const km = distance(point, p);
-        return km < best.km ? { km, p } : best;
-      },
-      { km: Infinity },
-    );
-    if (closest.km > 50)
+    if (point.lat < -65 || point.lat >= 75)
       return message(
-        "No city centre within 50 km. Search for a city to check its forecast.",
+        "The sky atlas covers 65° S to just below 75° N. Try a city within that range.",
       );
-    // A nearby city is a choice, never a silent substitute for an exact GPS point.
-    field.value = closest.p.name + ", " + closest.p.code;
-    worldCities = world;
-    hidden = false;
-    suggest();
-    message(
-      "Choose a city centre. The nearest is " +
-        esc(closest.p.name) +
-        ", " +
-        esc(closest.p.label) +
-        ", about " +
-        Math.round(closest.km) +
-        " km away.",
-    );
-    if (domestic) {
-      const local = document.createElement("button");
-      local.textContent = "In India? Use my exact point instead";
-      local.className = "text";
-      local.onclick = exact;
-      el("message").append(local);
-    }
+    return selectWorld(point);
   } catch {
     if (domestic && field?.isConnected && field.value === value) return exact();
     if (field?.isConnected && field.value === value)
@@ -1040,15 +1011,20 @@ async function selectWorld(site, at = null, replace = false, sharedAt = null) {
   const signal = controller();
   display({ page: "world-loading", site, at, sharedAt, hour: null }, replace);
   try {
-    const world = await forecastWorld(site, signal);
+    let world;
+    if (site.private) {
+      const { pinForecast } = await import("./global-grid.mjs");
+      ({ site, world } = await pinForecast(site, signal));
+    } else world = await forecastWorld(site, signal);
     if (signal.aborted) return;
     const chosen = at ?? nightOptions(world.checks, Date.now())[0]?.winner.at;
-    display({ ...state, world, at: chosen, page: "world" }, true);
+    display({ ...state, site, world, at: chosen, page: "world" }, true);
   } catch {
     if (!signal.aborted) display({ ...state, page: "world-error" }, true);
   }
 }
 async function shareWorld() {
+  if (state.site.private) return;
   const saved = state;
   const { site, world, at } = state;
   const output = el("world-status");
@@ -1220,6 +1196,7 @@ async function recheck() {
   return current();
 }
 window.onpopstate = ({ state: i }) => {
+  document.querySelector("dialog.near-sky")?.close();
   if (!Number.isInteger(i) || !stack[i]) return;
   active?.abort();
   state = stack[(index = i)];
@@ -1235,6 +1212,7 @@ window.onpopstate = ({ state: i }) => {
   if (current()) render();
 };
 document.addEventListener("visibilitychange", () => {
+  if (document.querySelector("dialog.near-sky[open]")) return;
   if (!document.hidden && state.page === "world")
     return selectWorld(state.site, state.at, true, state.sharedAt);
   if (!document.hidden) void recheck();
@@ -1271,6 +1249,22 @@ document.addEventListener("click", async (e) => {
   const a = b.dataset.act;
   if (a === "back") return history.back();
   if (!current()) return;
+  if (a === "world-map") {
+    const saved = state;
+    b.disabled = true;
+    try {
+      const { openSky } = await import("./nearby-sky.js");
+      if (state === saved && current())
+        openSky(state, (point) => selectWorld(point));
+    } catch {
+      if (el("world-status"))
+        el("world-status").textContent =
+          "Map unavailable. Check your connection and try again.";
+    } finally {
+      b.disabled = false;
+    }
+    return;
+  }
   if (a === "world-share") return shareWorld();
   if (a === "world-reset") return selectWorld(state.site, null, true);
   if (a === "world-refresh")

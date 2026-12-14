@@ -88,7 +88,7 @@ async function checked(path, signal, cache = "no-cache") {
   if (!r.ok) throw Error("Forecast unavailable");
   return r;
 }
-async function digest(bytes) {
+export async function digest(bytes) {
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash), (b) =>
     b.toString(16).padStart(2, "0"),
@@ -107,12 +107,16 @@ export function directoryWorld() {
       throw e;
     }));
 }
-export async function forecastWorld(site, signal) {
+export async function worldSnapshot(signal) {
   const [directory, meta] = await Promise.all([
     directoryWorld(),
     checked("forecast.json", signal).then((r) => r.json()),
   ]);
   const oldest = validateWorld(meta, directory, Date.now());
+  return { directory, meta, oldest };
+}
+export async function forecastWorld(site, signal) {
+  const { directory, meta, oldest } = await worldSnapshot(signal);
   if (directory.cities[site.index]?.id !== site.id) throw Error("City changed");
   if (Date.now() - oldest > 18 * hour) return { oldest, meta, checks: [] };
   const page = Math.floor(site.index / meta.size),

@@ -1,8 +1,12 @@
 # Geminids · December 2026
 
-## Worldwide city guide
+## Worldwide guide and nearby viewing map
 
-The main search covers India and 30,486 city centres elsewhere. The worldwide directory loads after typing and is searched on the device. The location button can suggest a nearby listed city outside India for confirmation. No coordinates are sent to a geocoding service. The India atlas, detailed planner, point forecasts and destination comparisons remain regional.
+The main search covers India and 30,486 city centres elsewhere. The worldwide directory is searched on the device. The India atlas, detailed planner and destination comparisons remain regional. Elsewhere use a city, browser location or latitude and longitude between 65° S inclusive and 75° N exclusive. Private points use [tz-lookup](https://www.npmjs.com/package/@photostructure/tz-lookup) on the device. Check the local clock near borders. The map compares the selected instant everywhere. Pins can open a new local plan. No route, access or suitability is inferred from a pin.
+
+The browser fetches 5° tiles from tiles.vineet.cc with a same-origin Vercel fallback for network failures. The host sees the region. Precise coordinates stay out of the app’s network requests, analytics and shared links. Optional roads send the viewed map tiles to OpenFreeMap. Opening Google Maps sends it the selected coordinates. Coastlines come from Natural Earth, simplified and partitioned by `python scripts/coast.py`.
+
+The Publish global sky tiles workflow follows successful forecast builds on main. For the first run, dispatch it with `atlas=true` to also build the 2025 sky layer. The object writer needs the same bucket credentials as r2-check. Each layer has 2,016 SHA-256 checked tiles, south to north. Sky brightness uses 600 × 600 cells at 0.05 mag/arcsec² increments. Weather uses 60 hourly 21 × 21 grids with shared edges and the six city fields. The client interpolates the quantised grid, so small rounding differences from cities are expected. The version includes all model runs and start time. The app declines to substitute an older map if a newer city forecast arrives before its tiles. Run `npx tsx scripts/check-tiles.mjs` against the matching checkout to verify both indexes and ten sample cities.
 
 The global clock uses UTC for model samples and links. Each place has an IANA zone from [GeoNames](https://www.geonames.org/) (CC BY 4.0). Local noon separates observing nights with evening dates from 12 through 15 December. The guide ranks remaining hourly samples that have a positive twilight and radiant factor, within each night. A window is the hour around the sample. This uses the same two cloud scores and 18-hour expiry rule as India. It estimates sky conditions, without predicting meteor counts or varying intrinsic activity. A public link stores a city ID and UTC sample time in the fragment, never GPS. The viewer checks the latest forecast again.
 
