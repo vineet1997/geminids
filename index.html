@@ -7,6 +7,33 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#060e1c" />
+    <script>
+      // Only automatic story visits should start the video download.
+      window.geminidsFilmKey = "geminids:film:1";
+      (() => {
+        if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        try {
+          if (!new URLSearchParams(location.search).has("story") &&
+              sessionStorage.getItem(window.geminidsFilmKey) === "seen") return;
+        } catch {}
+        document.documentElement.dataset.firstFrame = "";
+      })();
+    </script>
+    <style>
+      html { background: #060e1c }
+      [data-first-frame] :is(header, #panel) { visibility: hidden }
+      [data-first-frame] #scene::after {
+        background: linear-gradient(#03092080, transparent 18%, transparent 76%, #030917b8), #01071618;
+      }
+      [data-first-frame] #scene .nocturne { opacity: 1; transition: none }
+      /* Keep the first frame in the HTML even on a cold mobile connection. */
+      .meteor-film {
+        background: #080c13 url("./src/shower-wide.webp?inline") center / cover;
+      }
+      @media (orientation: portrait) {
+        .meteor-film { background-image: url("./src/shower-portrait.webp?inline") }
+      }
+    </style>
     <title>Geminids 2026 · When to watch the meteor shower</title>
     <meta
       name="description"
@@ -30,13 +57,26 @@
     <link rel="icon" type="image/svg+xml" href="/meteor.svg?v=3" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
-  <body>
+  <body data-page="start">
     <main>
       <div id="scene">
         <canvas id="stars" aria-hidden="true"></canvas>
         <canvas id="trails" aria-hidden="true"></canvas>
         <div id="glow"></div>
         <canvas id="hills" aria-hidden="true"></canvas>
+        <div class="nocturne" aria-hidden="true">
+          <div class="meteor-film">
+            <video muted playsinline preload="none" disablepictureinpicture>
+              <source src="./src/shower-portrait.mp4" media="(orientation: portrait)" type="video/mp4" />
+              <source src="./src/shower-wide.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <script>
+            if (document.documentElement.hasAttribute("data-first-frame"))
+              document.querySelector(".meteor-film video").preload = "auto";
+          </script>
+          <div class="oil"><div class="scan"></div></div>
+        </div>
         <canvas id="city" aria-hidden="true"></canvas>
         <div id="overlay"></div>
       </div>
@@ -92,6 +132,9 @@
           </p>
         </section>
       </div>
+      <small class="film-credit">
+        Geminids footage by Javor Kac · Time compressed
+      </small>
       <footer>
         <button id="pause">Pause</button
         ><span class="reel" aria-hidden="true"><i></i><i></i><i></i></span

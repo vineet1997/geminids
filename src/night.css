@@ -585,8 +585,8 @@ blockquote,
     animation-delay: 0.62s;
     animation-duration: calc(var(--duration) - 0.62s);
   }
-  #opening.held section > *,
-  #opening.held .now:before {
+  #opening:is(.held, .waiting) section > *,
+  #opening:is(.held, .waiting) .now:before {
     animation-play-state: paused;
   }
   body:not(.watching) #panel:not(.adjusting) > :not(.back) {
@@ -1654,8 +1654,8 @@ button.pin:hover i {
   background: linear-gradient(transparent 78%, #03091277);
 }
 #opening .story section:first-child > * {
-  animation-delay: 1s;
-  animation-duration: calc(var(--duration) - 1s);
+  animation-delay: 1.55s;
+  animation-duration: calc(var(--duration) - 2.85s);
 }
 
 /* Each still has its own depth plane. Only the small brush highlights move. */
@@ -1668,36 +1668,80 @@ button.pin:hover i {
   pointer-events: none;
 }
 .nocturne {
+  container-type: size;
+  background: #07132a;
   opacity: 0;
   transition: opacity 1.25s;
 }
-.nocturne.loaded {
-  background: #07132a;
-}
-.nocturne .oil {
+.meteor-film video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   opacity: 0;
+  display: block;
 }
-.nocturne:after {
+.meteor-film video.showing { opacity: 1 }
+.meteor-film.still::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(#07123000 19%, #05102c33 38%, #030d24cd 77%, #020c2299);
+  background: url("./shower-still-wide.webp") center / cover;
+  animation: reveal-shower .75s both;
+}
+@media (orientation: portrait) {
+  .meteor-film.still::after { background-image: url("./shower-still-portrait.webp") }
+}
+@keyframes reveal-shower {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
+.film-credit {
+  display: none;
+  position: absolute;
+  bottom: calc(8svh + 24px);
+  width: 100%;
+  text-align: center;
+  color: #d1d6de;
+  font-size: clamp(12px, 1vw, 15px);
+  text-shadow: 0 1px 6px #000;
+}
+[data-beat="0"] .film-credit { display: block }
+@media (prefers-reduced-motion: no-preference) {
+  #opening:not(.held) .film-credit {
+    animation: appear .65s 1.8s both;
+  }
+  #opening.waiting .film-credit { animation-play-state: paused }
+}
+.oil {
   opacity: 0;
-  transition: opacity 1.25s;
+  overflow: hidden;
+  --unit: clamp(100cqw / 904, 100cqh / 708, 208cqw / 904);
+  max-height: calc(708 * var(--unit));
 }
-[data-beat="0"] .nocturne:after {
+.oil .scan {
+  position: absolute;
+  left: calc((100cqw - 904 * var(--unit)) * .48 - 27 * var(--unit));
+  top: calc(min(0px, 100cqh - 708 * var(--unit)) * .08 - 24 * var(--unit));
+  width: calc(960 * var(--unit));
+  height: calc(766 * var(--unit));
+}
+#scene.dim .scan {
+  background: url("./starry-preview.webp") center / 100% 100%;
+}
+.oil img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+}
+.nocturne.loaded .oil img {
   opacity: 1;
-  animation: settle-paint 1.75s ease-in-out both;
+  transition: opacity .8s ease-out;
 }
-@keyframes settle-paint {
-  0%, 32% { opacity: 0.1; }
-  100% { opacity: 1; }
-}
-.watching:has(.held) .nocturne:after {
-  animation: none;
-}
-.nocturne.portrait-paint .oil {
-  mask-image: linear-gradient(black 65%, transparent 100%);
+@container (aspect-ratio < 904/1472.64) {
+  #scene.dim .oil {
+    mask-image: linear-gradient(black 65%, transparent);
+  }
 }
 .nocturne .terraces,
 .nocturne .windows {
@@ -1731,14 +1775,14 @@ body[data-atlas] .nocturne {
   text-shadow: 0 1px 4px #030917, 0 1px 9px #030917;
 }
 [data-beat="0"] #opening .story {
-  align-self: end;
-  padding-bottom: clamp(24px, 8vh, 110px);
+  align-self: start;
+  padding: 5svh 0 0;
 }
 [data-beat="0"] #opening .story blockquote {
   text-align: center;
   line-height: 1.24;
   font-size: clamp(20px, min(6.55vw, 6.8svh), 64px);
-  text-shadow: 0 2px 20px #020a20a6;
+  text-shadow: 0 1px 4px #030917, 0 2px 24px #020a20;
 }
 [data-beat="0"] #opening .story blockquote span {
   padding: 0;
@@ -1796,7 +1840,7 @@ body:has(#lights-out[open]) :is(main > header, #panel, #overlay) {
 }
 @media (max-aspect-ratio: 4/5) {
   [data-beat="0"] #opening .story {
-    padding-bottom: 18svh;
+    padding-top: 9svh;
   }
 }
 @media (max-width: 560px) {
@@ -1813,8 +1857,9 @@ body:has(#lights-out[open]) :is(main > header, #panel, #overlay) {
 }
 @media (max-height: 480px) {
   [data-beat="0"] #opening .story {
-    padding-bottom: 2svh;
+    padding-top: 1svh;
   }
+  .film-credit { bottom: 42px }
 }
 body:not([data-page="start"]):not([data-atlas]) #scene:after {
   background: linear-gradient(

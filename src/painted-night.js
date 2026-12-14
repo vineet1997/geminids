@@ -42,10 +42,22 @@ function paths() {
   return currents.map((d) => {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", d);
+    // SVG length queries are costly on phones. Sample the broad curves every
+    // 12 scan pixels and interpolate the 2-pixel steps used by the highlights.
     const length = path.getTotalLength();
-    return Array.from({ length: Math.floor(length / 2) }, (_, i) =>
-      path.getPointAtLength(i * 2),
-    );
+    const points = [];
+    let a = path.getPointAtLength(0);
+    for (let x = 0; x < length; x += 12) {
+      const step = Math.min(12, length - x);
+      const b = path.getPointAtLength(x + step);
+      for (let i = 0; i < step; i += 2)
+        points.push({
+          x: a.x + (b.x - a.x) * (i / step),
+          y: a.y + (b.y - a.y) * (i / step),
+        });
+      a = b;
+    }
+    return points;
   });
 }
 function accents(ctx, lines, time) {
@@ -114,53 +126,42 @@ function streak(c, w, h, age) {
 }
 
 export function paintedNight(scene, random, shoot) {
-  const stage = document.createElement("div");
-  stage.className = "nocturne";
-  stage.setAttribute("aria-hidden", "true");
-  scene.querySelector("#city").before(stage);
-  const plate = canvas(stage, "oil");
+  const stage = scene.querySelector(".nocturne");
+  const film = stage.querySelector(".meteor-film");
+  const plate = stage.querySelector(".oil");
+  const scan = plate.querySelector(".scan");
   const light = canvas(stage, "paint-light");
   const dusk = document.createElement("div");
   dusk.className = "dusk";
   stage.append(dusk);
   const ink = canvas(stage, "terraces"),
     windows = canvas(stage, "windows");
-  const sky = new Image();
-  let lines,
+  let sky,
+    lines,
     galleryCrop,
     frame,
     w = 0,
     h = 0,
-    scale,
-    dx,
-    dy,
     part = -1,
     elapsed = 0,
     last,
     duration = 0;
   let held = false,
-    dim = false,
-    ready = false;
+    dim = false;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  function load() {
-    if (sky.src) return;
+  // The painting is reserved for Lights off, independent of intro playback.
+  function loadPainting() {
+    if (sky) return;
+    sky = new Image();
+    sky.alt = "";
+    sky.src = innerWidth <= 720 || navigator.connection?.saveData
+      ? "/starry-night-small.jpg" : "/starry-night.jpg";
+    scan.append(sky);
     lines = paths();
-    sky.onload = () => {
-      ready = true;
-      stage.classList.add("loaded");
-      drawPlate();
-      render();
-    };
-    sky.src =
-      innerWidth <= 720 || navigator.connection?.saveData
-        ? "/starry-night-small.jpg"
-        : "/starry-night.jpg";
-  }
-  function drawPlate() {
-    if (!ready || !w) return;
-    const c = plate.getContext("2d");
-    c.setTransform(scale, 0, 0, scale, dx, dy);
-    c.drawImage(sky, 0, 0, 960, 766);
+    sky.decode().then(
+      () => stage.classList.add("loaded"),
+      () => sky.remove(),
+    );
   }
   function size() {
     if (part < 0 && !dim) return;
@@ -177,20 +178,16 @@ export function paintedNight(scene, random, shoot) {
     galleryCrop = dim;
     w = Math.round(a * d);
     h = Math.round(b * d);
-    // Keep the binding edge out of the frame even on tall phones.
-    scale = Math.max(
-      w / 904,
-      Math.min(h / 708, (w * (dim ? 2.08 : 1.62)) / 904),
-    );
-    dx = -(27 * scale + (904 * scale - w) * (dim ? 0.48 : 0.98));
-    dy = -(24 * scale + Math.max(0, 708 * scale - h) * 0.08);
-    plate.width = w;
-    plate.height = Math.min(h, Math.floor(708 * scale));
-    plate.style.height = (plate.height / h) * 100 + "%";
-    stage.classList.toggle("portrait-paint", plate.height < h);
     light.width = w;
     light.height = h;
-    light.getContext("2d").setTransform(scale, 0, 0, scale, dx, dy);
+    if (dim) {
+      const crop = scan.getBoundingClientRect();
+      const origin = plate.getBoundingClientRect();
+      const scale = (crop.width * w) / (960 * a);
+      const dx = ((crop.left - origin.left) * w) / a;
+      const dy = ((crop.top - origin.top) * h) / b;
+      light.getContext("2d").setTransform(scale, 0, 0, scale, dx, dy);
+    }
     for (const c of [ink, windows]) {
       c.width = w;
       c.height = Math.ceil(Math.min(h / 690, w / 690) * 258);
@@ -203,7 +200,6 @@ export function paintedNight(scene, random, shoot) {
       ink.height,
       random(9875),
     );
-    drawPlate();
     render();
   }
   new ResizeObserver(size).observe(scene);
@@ -221,28 +217,27 @@ export function paintedNight(scene, random, shoot) {
             : 0;
     const rise = dim ? 1 : ease(-1.3, 0.95, p);
     const glow = dim ? 0 : ease(-0.65, 4.15, p);
-    const paint = dim ? 1 : 1 - 0.94 * ease(0.4, 5.1, p);
     stage.style.opacity = part === 2 ? 1 - ease(0, 3.8, t) : 1;
-    plate.style.opacity = ready ? paint : 0;
+    film.style.opacity = dim ? 0 : 1 - ease(-0.15, 2.8, p);
+    plate.style.opacity = dim ? 1 : 0;
     dusk.style.opacity = glow;
     ink.style.opacity = rise;
     windows.style.opacity = glow;
+    // The video supplies all the light in the opening. Do not repaint an
+    // empty full-screen effects canvas on top of every decoded frame.
+    if (!dim && part < 2 && t > 0) return;
     const ctx = light.getContext("2d");
     ctx.save();
     ctx.resetTransform();
     ctx.clearRect(0, 0, w, h);
     ctx.restore();
-    if (ready && paint > 0.07) {
-      accents(ctx, lines, part === 1 ? t + 6.7 : t);
-    }
+    if (dim) accents(ctx, lines, t);
     if (!reduced.matches) {
       const moment = dim
         ? (t - 1.45) / 1.1
-        : part === 0
-          ? (t - 0.55) / 1.28
-          : part === 2
-            ? (t - 1.2) / 1.06
-            : -1;
+        : part === 2
+          ? (t - 1.2) / 1.06
+          : -1;
       if (moment > 0 && moment < 1) {
         ctx.save();
         ctx.resetTransform();
@@ -263,7 +258,6 @@ export function paintedNight(scene, random, shoot) {
     }
   }
   function tick(now) {
-    if (last == null) last = now;
     if (now - last >= 32) {
       elapsed += now - last;
       last = now;
@@ -279,17 +273,19 @@ export function paintedNight(scene, random, shoot) {
   }
   function sync() {
     cancelAnimationFrame(frame);
-    last = null;
     const active = part >= 0 || dim;
     if (!active) {
       stage.style.opacity = 0;
       return;
     }
-    load();
+    if (dim) loadPainting();
     size();
     render();
-    if (!held && !reduced.matches && !document.hidden)
+    if (!held && !reduced.matches && !document.hidden) {
+      // A queued frame can have a timestamp from before the story began.
+      last = performance.now();
       frame = requestAnimationFrame(tick);
+    }
   }
   return {
     beat(n, ms = 0) {

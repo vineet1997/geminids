@@ -5,21 +5,48 @@ export function opening(sky, showScreen) {
   const next = dialog.querySelector("#advance"),
     pause = dialog.querySelector("#pause");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const key = "geminids:film:1";
+  const video = document.querySelector(".meteor-film video");
+  video.muted = true;
+  const film = video.parentElement;
   const durations = [6700, 6200, 6600];
-  let timer, started, remaining, held, part;
+  let timer, started, remaining, held, part, pending;
+  function startFilm() {
+    // Keep both clocks at zero until the first frame is actually playing.
+    // A pause, skip or scene change invalidates any outstanding play promise.
+    dialog.classList.add("waiting");
+    sky.hold(true);
+    function ready(playing) {
+      if (pending !== ready) return;
+      pending = null;
+      if (playing) video.classList.add("showing");
+      else {
+        video.pause();
+        film.classList.add("still");
+      }
+      play();
+    }
+    pending = ready;
+    timer = setTimeout(() => ready(false), 2400);
+    video.play().then(() => ready(true), () => ready(false));
+  }
   function play() {
     clearTimeout(timer);
+    pending = null;
+    dialog.classList.remove("waiting");
     const still = held || document.hidden;
-    sky.hold(still);
     pause.textContent = held ? "Play" : "Pause";
     dialog.classList.toggle("held", still);
+    if (part === 0 && !still && !film.classList.contains("still")) {
+      if (video.paused) return startFilm();
+    } else video.pause();
+    sky.hold(still);
     if (!still) {
       started = performance.now();
       timer = setTimeout(() => show(part + 1), remaining);
     } else started = null;
   }
   function stopClock() {
+    pending = null;
     if (started != null)
       remaining = Math.max(0, remaining - (performance.now() - started));
     started = null;
@@ -50,6 +77,9 @@ export function opening(sky, showScreen) {
   function begin() {
     if (dialog.open) return;
     held = motion.matches;
+    film.classList.toggle("still", held);
+    video.classList.remove("showing");
+    if (video.currentTime) video.currentTime = 0;
     document.body.classList.add("watching");
     sky.restart();
     show(0);
@@ -57,11 +87,12 @@ export function opening(sky, showScreen) {
     dialog.focus({ preventScroll: true });
     showScreen("story");
     try {
-      sessionStorage.setItem(key, "seen");
+      sessionStorage.setItem(window.geminidsFilmKey, "seen");
     } catch {}
   }
   function finish() {
     stopClock();
+    video.pause();
     if (dialog.open) dialog.close();
     delete document.body.dataset.beat;
     document.body.classList.remove("watching");
@@ -91,15 +122,9 @@ export function opening(sky, showScreen) {
     if (dialog.open && motion.matches) finish();
   });
   document.getElementById("replay").onclick = begin;
-  let seen = false;
-  try {
-    seen = sessionStorage.getItem(key) === "seen";
-  } catch {}
-  if (
-    !motion.matches &&
-    (!seen || new URLSearchParams(location.search).has("story")) &&
-    !location.hash
-  )
+  const root = document.documentElement;
+  if (root.hasAttribute("data-first-frame") && !motion.matches && !location.hash)
     begin();
   else showScreen("start");
+  delete root.dataset.firstFrame;
 }

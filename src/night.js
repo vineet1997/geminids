@@ -357,6 +357,7 @@ function welcome() {
  <p>Each December, Earth crosses a trail of asteroid dust. A single grain can draw a streak across the sky. We call this shower the Geminids.</p>
  <p>For each hour we check cloud, haze, visibility, sky glow, moonlight, twilight and the shower’s height. We show the lower of two forecast scores. Even a perfect sky can’t guarantee a sighting.</p>
  <small>NOAA · ECMWF · 2025 Lorenz light atlas</small>
+ <p>Opening footage from <a href="https://www.youtube.com/watch?v=rtT6NL4Sb0c" target="_blank" rel="noopener">Geminids pre-maximum 2026 December 12/13</a> by Javor Kac, Skies of Slovenia (Creative Commons Attribution, CC BY). We combined the meteors, cut the waits, reframed the sky and adjusted the colour. The film doesn’t predict how many you’ll see.</p>
  <p>Search a <a href="https://www.geonames.org/">GeoNames</a> city or enter latitude, longitude. The sky atlas covers 65° south to just below 75° north. Your device checks your point using regional data. Opening a pin in Google Maps sends Google its coordinates. Vercel Analytics excludes searches, coordinates and invitation text.</p></div>`;
 }
 function resources(town, area) {
