@@ -1,0 +1,39 @@
+name: Publish global sky tiles
+on:
+  workflow_dispatch:
+    inputs:
+      atlas:
+        description: Rebuild the static 2025 sky atlas
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: [Refresh Geminids forecast]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency: geminids-tiles
+jobs:
+  publish:
+    if: github.repository == 'vineet1997/geminids' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: ${{ fromJSON(inputs.atlas && '["sky","weather"]' || '["weather"]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/requirements.txt boto3==1.40.60
+      - name: Publish a complete layer
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT: ${{ vars.R2_ACCOUNT_ID }}
+        run: python scripts/tiles.py ${{ matrix.layer }}
