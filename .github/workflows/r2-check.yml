@@ -1,0 +1,38 @@
+name: Verify private R2 access
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  roundtrip:
+    if: github.repository == 'vineet1997/geminids' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Upload, compare and remove a unique test object
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT: ${{ vars.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          [[ "$R2_ACCOUNT" =~ ^[0-9a-f]{32}$ && -n "$AWS_ACCESS_KEY_ID" && -n "$AWS_SECRET_ACCESS_KEY" ]]
+          endpoint="https://$R2_ACCOUNT.r2.cloudflarestorage.com"
+          key="checks/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$(cat /proc/sys/kernel/random/uuid).bin"
+          object() {
+            aws --no-cli-pager --endpoint-url "$endpoint" s3api "$1" --bucket geminids-tiles --key "$key" "${@:2}" >/dev/null
+          }
+          head -c 87120 /dev/urandom > "$RUNNER_TEMP/sample.bin"
+          object put-object --body "$RUNNER_TEMP/sample.bin" --content-type application/octet-stream
+          trap 'object delete-object' EXIT
+          object get-object "$RUNNER_TEMP/download.bin"
+          cmp "$RUNNER_TEMP/sample.bin" "$RUNNER_TEMP/download.bin"
+          object delete-object
+          trap - EXIT
+          echo "Private R2 write, byte comparison and cleanup passed (87,120 bytes)." >> "$GITHUB_STEP_SUMMARY"
