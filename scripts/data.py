@@ -147,7 +147,7 @@ def read(task):
         return decode(raw, field, run, h, key)
 
 
-def decode(raw, field, run, h, key):
+def decode(raw, field, run, h, key, sample=None):
     g = ec.codes_new_from_message(raw)
     try:
 
@@ -168,10 +168,13 @@ def decode(raw, field, run, h, key):
             and get("endStep") == h
         )
         origin = 980 if field == "ifs" else 260
+        grid = ec.codes_get_values(g).reshape(721, 1440)
         a = (
-            ec.codes_get_values(g)
-            .reshape(721, 1440)[200:341, origin : origin + 141]
-            .copy()
+            grid[200:341, origin : origin + 141].copy()
+            if sample is None
+            else sample(
+                grid, get("longitudeOfFirstGridPointInDegrees"), get("missingValue")
+            )
         )
         assert np.isfinite(a).all() and not np.any(a == get("missingValue"))
         if field == "temp":
@@ -315,7 +318,7 @@ def weather():
             path.unlink()
 
 
-def sky_tile(xy):
+def sky_magnitude(xy):
     x, y = xy
     name = f"binary_tile_{x}_{y}.dat.gz"
     raw = gzip.decompress(
@@ -331,6 +334,12 @@ def sky_tile(xy):
     ratio = np.expm1(0.0195 * row.cumsum(axis=1)) / 39
     mag = 22 - 2.5 * np.log10(1 + ratio)
     assert mag.min() > 10 and mag.max() <= 22
+    return mag, ratio
+
+
+def sky_tile(xy):
+    x, y = xy
+    mag, ratio = sky_magnitude(xy)
     write(OUT / "sky" / f"{x}-{y}.bin", np.rint((mag - 10) * 20).astype("u1").tobytes())
     # overview in linear radiance, then convert to magnitude
     means = ratio.reshape(150, 4, 150, 4).mean(axis=(1, 3))

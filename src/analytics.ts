@@ -6,6 +6,7 @@ const screens = {
   story: "/story",
   start: "/",
   home: "/local-sky",
+  world: "/city-sky",
   places: "/compare",
   plan: "/plan/home",
   away: "/plan/travel",

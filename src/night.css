@@ -385,7 +385,9 @@ body[data-page="start"] .logo span {
 }
 #matches small {
   font-size: 12px;
-  white-space: nowrap;
+  white-space: normal;
+  text-align: right;
+  max-width: 58%;
   color: #536075;
 }
 #matches button[aria-selected="true"],
@@ -622,8 +624,46 @@ blockquote,
   }
 }
 
-#panel[data-page="home"] {
+#panel[data-page="home"],
+#panel[data-page="world"] {
   width: min(88%, 1020px);
+}
+.city-label,
+.city-time small,
+.city-limit {
+  font-size: 15px;
+  color: var(--muted);
+}
+.city-time small {
+  display: block;
+  margin: 4px 0 15px;
+}
+.city-plan h2 {
+  margin-bottom: 12px;
+}
+.city-plan .primary {
+  margin-top: 20px;
+}
+.city-plan .text {
+  margin-top: 10px;
+}
+.city-plan #world-status {
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+#panel .city-limit {
+  font-size: 15px;
+}
+@media (max-width: 920px) {
+  #panel[data-page="world"] {
+    padding-top: 76px;
+  }
+  .city-plan h2 {
+    font-size: 27px;
+  }
+  #panel .city-plan p {
+    font-size: 16px;
+  }
 }
 .verdict {
   display: grid;

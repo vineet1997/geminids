@@ -3,6 +3,12 @@
   "outputDirectory": "dist",
   "headers": [
     {
+      "source": "/data/world/forecast.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+      ]
+    },
+    {
       "source": "/data/forecast.json",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, must-revalidate" }

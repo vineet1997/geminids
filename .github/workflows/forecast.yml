@@ -6,11 +6,13 @@ on:
     paths:
       - '.github/workflows/forecast.yml'
       - 'scripts/data.py'
+      - 'scripts/world.py'
       - 'scripts/requirements.txt'
       - 'scripts/packets.mjs'
       - 'tests/**'
   schedule:
-    - cron: '42 5,11,17,23 12-15 12 *'
+    - cron: '42 5,11,17,23 12-16 12 *'
+    - cron: '17 1,7,13,19 12-16 12 *'
 permissions:
   contents: write
 concurrency: geminids-forecast
@@ -28,7 +30,7 @@ jobs:
           today=$(date -u +%Y%m%d)
           if [[ "$REFRESH_GEMINIDS" == "0" ]]; then
             echo "Refresh paused by repository configuration." >> "$GITHUB_STEP_SUMMARY"
-          elif [[ "$today" -ge 20261212 && "$today" -le 20261215 ]]; then
+          elif [[ "$today" -ge 20261212 && "$today" -le 20261216 ]]; then
             echo "active=yes" >> "$GITHUB_OUTPUT"
           else
             echo "Outside the December 2026 observing window ($today UTC)." >> "$GITHUB_STEP_SUMMARY"
@@ -54,6 +56,17 @@ jobs:
         run: |
           npm run data
           cat public/data/forecast.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Refresh world cities independently
+        if: steps.event.outputs.active == 'yes'
+        id: world
+        continue-on-error: true
+        run: python scripts/world.py
+      - name: Retain the previous global snapshot on failure
+        if: steps.world.outcome == 'failure'
+        run: |
+          git restore -- public/data/world
+          git clean -f -- public/data/world/
+          echo "Global refresh failed. Retained the last complete snapshot." >> "$GITHUB_STEP_SUMMARY"
       - name: Validate the grids, planner and production build
         if: steps.event.outputs.active == 'yes'
         run: |
@@ -62,7 +75,7 @@ jobs:
       - name: Publish changed weather files only
         if: steps.event.outputs.active == 'yes'
         run: |
-          git add -A -- public/data/forecast.json 'public/data/wx-*.bin'
+          git add -A -- public/data/forecast.json 'public/data/wx-*.bin' public/data/world
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -71,3 +84,6 @@ jobs:
           else
             echo "No newer complete snapshot available." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Report missed global refresh
+        if: steps.world.outcome == 'failure'
+        run: exit 1

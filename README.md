@@ -1,4 +1,14 @@
-# Geminids · India 2026
+# Geminids · December 2026
+
+## Worldwide city guide
+
+The main search covers India and 30,486 city centres elsewhere. The worldwide directory loads after typing and is searched on the device. The location button can suggest a nearby listed city outside India for confirmation. No coordinates are sent to a geocoding service. The India atlas, detailed planner, point forecasts and destination comparisons remain regional.
+
+The global clock uses UTC for model samples and links. Each place has an IANA zone from [GeoNames](https://www.geonames.org/) (CC BY 4.0). Local noon separates observing nights with evening dates from 12 through 15 December. The guide ranks remaining hourly samples that have a positive twilight and radiant factor, within each night. A window is the hour around the sample. This uses the same two cloud scores and 18-hour expiry rule as India. It estimates sky conditions, without predicting meteor counts or varying intrinsic activity. A public link stores a city ID and UTC sample time in the fragment, never GPS. The viewer checks the latest forecast again.
+
+Run `python scripts/world.py` for a rolling 60-hour city forecast. It samples global fields at city coordinates before quantisation and publishes SHA-256 checked groups of 256 cities. Each group is at most 184,320 bytes. The catalogue digest ties every packet to its city order. Do not edit the directory in isolation. Only to rebuild the static catalogue, run `python scripts/world_places.py` after refreshing the regional places, then regenerate forecasts. It uses the GeoNames cities15000 and admin1CodesASCII extracts, omits IN and points outside the Lorenz atlas, and stores one modelled zenith brightness per centre. Run the Python and JS tests before publication.
+
+## India
 
 Find a viewing hour across India and adjacent areas from 5–40° N, 65–100° E. Four evenings from 12 to 15 December have nine hourly samples each from 20:30 to 04:30 IST the next morning. The [IMO calendar, page 20](https://www.imo.net/files/meteor-shower/cal2026.pdf#page=20) places the centre of the broad maximum at 14:00 UTC on 14 December.
 
@@ -81,7 +91,7 @@ The program checks successive six-hour cycles separately for each product. It re
 
 ### Operating the forecast backend
 
-[GitHub Actions](https://github.com/vineet1997/geminids/actions/workflows/forecast.yml) checks for complete weather cycles at 05:42, 11:42, 17:42 and 23:42 UTC on 12–15 December 2026. In India those times are 11:12 am, 5:12 pm, 11:12 pm and 5:12 am the following day. These are scheduled checks. The data age comes from the actual model runs.
+[GitHub Actions](https://github.com/vineet1997/geminids/actions/workflows/forecast.yml) checks for complete weather cycles at 05:42, 11:42, 17:42 and 23:42 UTC with follow-ups at 01:17, 07:17, 13:17 and 19:17 UTC on 12–16 December 2026. These are scheduled checks. The data age comes from the actual model runs. Compare both published manifests against Git after a refresh. A failed world download retains its last complete files and reports a failed check.
 
 The workflow also runs after changes to the weather pipeline, workflow or tests and when started manually on main. The date guard applies to all three triggers. It runs only in `vineet1997/geminids`. Set the Actions repository variable `REFRESH_GEMINIDS` to `0` to pause it.
 
@@ -127,6 +137,7 @@ Skyglow, haze and cloud can interact. The index cannot model local glare, smoke,
 ## Modify
 
 - src/model.ts contains the science, layer names, units, colour scales and default weights.
+- src/world.mjs and src/world-view.js handle international search, time windows, forecast integrity and city results.
 - src/data.ts loads static files and contains the approximate Airbnb coordinates and room IDs. Map rendering, labels, road vectors and clusters are in src/map.ts.
 - src/main.ts manages time, search and sharing. src/science.ts explains the equations and limitations in the app.
 - scripts/data.py writes each night as little-endian unsigned 16-bit values with shape [9,141,141,6]. Latitude decreases from 40 to 5, longitude increases from 65 to 100. Field order is GFS cloud percent × 10, (°C + 100) × 10, RH percent × 10, visibility in 10 m units, AOD × 1000 and IFS cloud percent × 10. Sky tiles begin at the south-west corner with rows increasing northward.

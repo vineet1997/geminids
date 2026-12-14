@@ -1,5 +1,15 @@
 import "./night.css";
 import {
+  directoryWorld,
+  forecastWorld,
+  matchCities,
+  nightOptions,
+  readWorldPlan,
+  windowText,
+} from "./world.mjs";
+import { worldView } from "./world-view.js";
+import { distance } from "./nearby";
+import {
   clock,
   windowName,
   calendarHour,
@@ -214,13 +224,16 @@ function evidence(compare = false) {
 function forecastRow(town, hour) {
   const p = data[town],
     c = p.checks[hour];
+  return metrics(p.mag, c);
+}
+function metrics(mag, c) {
   return (
     '<div class="metrics">' +
     [
       [
         "building-2",
         "Sky glow",
-        p.mag < 19 ? "Bright" : p.mag < 21 ? "Moderate" : "Low",
+        mag < 19 ? "Bright" : mag < 21 ? "Moderate" : "Low",
       ],
       ["cloud", "Cloud", cloud(c)],
       [
@@ -324,13 +337,13 @@ function nightChoice(action, sceneName, title, detail) {
   );
 }
 function welcome() {
-  return `<div class="kicker">India <span aria-hidden="true">✦</span> 12–16 December 2026</div>
+  return `<div class="kicker">Worldwide <span aria-hidden="true">✦</span> 12–16 December 2026</div>
  <h1 tabindex="-1">The Geminids</h1>
- <p class="promise">Find out when and where to watch the meteor shower, from home or under a darker sky.</p>
+ <p class="promise">Find a time to watch the meteor shower in your city. In India, explore darker skies nearby too.</p>
  <div class="search-area">
  <label for="query" class="sr">Where are you starting from?</label>
  <div class="searchbar"><i data-glyph="search" aria-hidden="true"></i>
- <input id="query" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false" autocomplete="off" placeholder="Search your town" aria-describedby="privacy" />
+ <input id="query" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false" autocomplete="off" placeholder="Search your city" aria-describedby="privacy" />
  ${btn("gps", '<i data-glyph="locate-fixed" aria-hidden="true"></i>Use my location', "location")}</div>
  <div id="matches" role="listbox" aria-label="Matching towns"></div>
  <div id="message" role="status"></div>
@@ -342,7 +355,7 @@ function welcome() {
  <p>Each December, Earth crosses a trail of asteroid dust. A single grain can draw a streak across the sky. We call this shower the Geminids.</p>
  <p>For each hour we check cloud, haze, visibility, sky glow, moonlight, twilight and the shower’s height. We show the lower of two forecast scores. Even a perfect sky can’t guarantee a sighting.</p>
  <small>NOAA · ECMWF · 2025 Lorenz light atlas</small>
- <p>We load regional sky data. Your exact location stays on this device. We use Vercel Analytics to count which screens people reach. These counts exclude search text, coordinates and invitation text.</p></div>`;
+ <p>Outside India we check city centres in the <a href="https://www.geonames.org/">GeoNames</a> directory. Your exact location stays on this device. We request regional data or a group of cities. Vercel Analytics counts which screens people reach, excluding search text, coordinates and invitation text.</p></div>`;
 }
 function resources(town, area) {
   const { maps, airbnb, hotels, region } = travelLinks(
@@ -414,10 +427,40 @@ function render(adjusting = false) {
   const { weak, covered } = trip ? outlook(trip) : {};
   const date = day ? dates(day) : "";
   const fresh = trip ? note(source(trip.n)) : "";
-  let html = "";
+  let html = "",
+    cityPicker = "";
   switch (page) {
     case "start":
       html = welcome();
+      break;
+    case "world":
+      html = worldView(
+        state,
+        {
+          btn,
+          metrics,
+          note,
+          puzzle,
+          setPicker: (control) => {
+            cityPicker = control;
+          },
+        },
+        Date.now(),
+      );
+      break;
+    case "world-loading":
+      html =
+        head(
+          "Geminids · City forecast",
+          "Checking the sky over " + esc(state.site.name) + ".",
+        ) +
+        '<p role="status">Comparing two cloud forecasts with haze, sky glow and the height of the shower.</p>';
+      break;
+    case "world-error":
+      html =
+        head("Forecast unavailable", esc(state.site.name)) +
+        "<p>We couldn’t verify this city’s forecast. Check your connection or reload the page for updated data.</p>" +
+        btn("world-refresh", "Check again");
       break;
     case "loading":
       html =
@@ -710,8 +753,11 @@ function render(adjusting = false) {
     : "";
   const picker = ["home", "places", "empty"].includes(page);
   panel.innerHTML =
-    (picker
-      ? '<div class="night-nav">' + back + nightPicker(day) + "</div>"
+    (picker || cityPicker
+      ? '<div class="night-nav">' +
+        back +
+        (cityPicker || nightPicker(day)) +
+        "</div>"
       : back) +
     html +
     (["plan", "away", "places"].includes(page) ? fresh : "");
@@ -731,12 +777,20 @@ function render(adjusting = false) {
   }
   panel.querySelector("h1").focus({ preventScroll: true });
   window.scrollTo(0, 0);
-  if (page !== "start" && !redirectToMap) showScreen(page);
+  if (page !== "start" && !redirectToMap)
+    showScreen(
+      page === "world" && Date.now() - state.world.oldest > 18 * 3600000
+        ? "dated"
+        : page,
+    );
 }
 
 const el = (id) => document.getElementById(id);
 const input = () => el("query");
 const esc = (name) => name.replace(/[<>&"]/g, "");
+let worldCities,
+  loadingWorld,
+  worldFailed = false;
 let cities,
   loadingCities,
   options = [],
@@ -754,7 +808,7 @@ function message(s) {
 }
 function directory() {
   if (cities || loadingCities) return;
-  loadingCities = get("cities.json")
+  loadingCities = get("world/india.json")
     .then((list) => {
       cities = [...extra, ...list];
       if (input()) suggest();
@@ -770,14 +824,47 @@ function suggest() {
   if (!input()) return;
   const q = input().value.trim();
   const point = coordinates(q);
-  const invalid = point && !inside(point.lat, point.lon);
+  const invalid =
+    point && (Math.abs(point.lat) > 90 || Math.abs(point.lon) > 180);
+  if (
+    !hidden &&
+    !point &&
+    q.length >= 2 &&
+    !worldCities &&
+    !loadingWorld &&
+    !worldFailed
+  ) {
+    loadingWorld = directoryWorld()
+      .then((d) => {
+        worldCities = d.cities;
+        suggest();
+      })
+      .catch(() => {
+        worldFailed = true;
+        suggest();
+      })
+      .finally(() => {
+        loadingWorld = null;
+      });
+  }
   options =
-    hidden || invalid ? [] : point ? [point] : q ? search(cities ?? [], q) : [];
+    hidden || invalid
+      ? []
+      : point
+        ? [point]
+        : q
+          ? [
+              ...search(cities ?? [], q.replace(/,\s*(india|in)$/i, "")),
+              ...matchCities(worldCities ?? [], q),
+            ]
+              .sort((a, b) => a.rank - b.rank || b.pop - a.pop)
+              .slice(0, 6)
+          : [];
   focusIndex = 0;
   el("matches").innerHTML = options
     .map(
       (v, i) =>
-        `<button type="button" id="opt${i}" role="option" tabindex="-1" data-act="pick-${i}"><b>${esc(v.name)}</b><small>${v.lat.toFixed(3)}° N · ${v.lon.toFixed(3)}° E</small></button>`,
+        `<button type="button" id="opt${i}" role="option" tabindex="-1" data-act="pick-${i}"><b>${esc(v.name)}</b><small>${v.zone ? esc(v.label) : v.private ? "Find local coverage" : "India · " + v.lat.toFixed(3) + "° N · " + v.lon.toFixed(3) + "° E"}</small></button>`,
     )
     .join("");
   input().setAttribute("aria-expanded", String(!!options.length));
@@ -786,10 +873,12 @@ function suggest() {
     !q || hidden || options.length
       ? ""
       : invalid
-        ? "Coverage is 5–40° N, 65–100° E. Try another point."
-        : !cities
-          ? "Loading towns…"
-          : "No match. Try another spelling or enter latitude, longitude.",
+        ? "Enter a valid latitude and longitude."
+        : worldFailed
+          ? "Worldwide search couldn’t load. Try typing again."
+          : !cities || (!worldCities && q.length >= 2)
+            ? "Loading towns…"
+            : "Try a larger city nearby, or enter latitude, longitude.",
   );
 }
 function highlight() {
@@ -815,6 +904,7 @@ function setupSearch() {
     suggest();
   };
   field.oninput = () => {
+    worldFailed = false;
     hidden = false;
     directory();
     suggest();
@@ -884,14 +974,134 @@ function controller() {
   active = new AbortController();
   return active.signal;
 }
+async function locateCity(point) {
+  const field = input();
+  const value = field?.value;
+  const domestic = inside(point.lat, point.lon);
+  const exact = () => select(point, undefined, false, null, true);
+  message("Checking nearby cities on your device…");
+  try {
+    if (domestic) {
+      // Keep exact Indian locations independent of the world catalogue.
+      // Compare only directory anchors in the existing regional grid.
+      const [regional, india] = await Promise.all([
+        get("cities.json"),
+        get("world/india.json"),
+      ]);
+      if (!field?.isConnected || field.value !== value) return;
+      const nearest = (rows) =>
+        rows.reduce(
+          (d, [, lat, lon]) => Math.min(d, distance(point, { lat, lon })),
+          Infinity,
+        );
+      if (nearest([...extra, ...india]) <= nearest(regional)) return exact();
+    }
+    const { cities: world } = await directoryWorld();
+    if (!field?.isConnected || field.value !== value) return;
+    const closest = world.reduce(
+      (best, p) => {
+        const km = distance(point, p);
+        return km < best.km ? { km, p } : best;
+      },
+      { km: Infinity },
+    );
+    if (closest.km > 50)
+      return message(
+        "No city centre within 50 km. Search for a city to check its forecast.",
+      );
+    // A nearby city is a choice, never a silent substitute for an exact GPS point.
+    field.value = closest.p.name + ", " + closest.p.code;
+    worldCities = world;
+    hidden = false;
+    suggest();
+    message(
+      "Choose a city centre. The nearest is " +
+        esc(closest.p.name) +
+        ", " +
+        esc(closest.p.label) +
+        ", about " +
+        Math.round(closest.km) +
+        " km away.",
+    );
+    if (domestic) {
+      const local = document.createElement("button");
+      local.textContent = "In India? Use my exact point instead";
+      local.className = "text";
+      local.onclick = exact;
+      el("message").append(local);
+    }
+  } catch {
+    if (domestic && field?.isConnected && field.value === value) return exact();
+    if (field?.isConnected && field.value === value)
+      message("City search couldn’t load. Try a town name.");
+  }
+}
+async function selectWorld(site, at = null, replace = false, sharedAt = null) {
+  const signal = controller();
+  display({ page: "world-loading", site, at, sharedAt, hour: null }, replace);
+  try {
+    const world = await forecastWorld(site, signal);
+    if (signal.aborted) return;
+    const chosen = at ?? nightOptions(world.checks, Date.now())[0]?.winner.at;
+    display({ ...state, world, at: chosen, page: "world" }, true);
+  } catch {
+    if (!signal.aborted) display({ ...state, page: "world-error" }, true);
+  }
+}
+async function shareWorld() {
+  const saved = state;
+  const { site, world, at } = state;
+  const output = el("world-status");
+  output.textContent = "Checking the latest forecast…";
+  try {
+    const next = await forecastWorld(site, controller());
+    if (state !== saved) return;
+    if (
+      next.oldest !== world.oldest ||
+      next.meta.start !== world.meta.start ||
+      next.meta.chunks[Math.floor(site.index / 256)] !==
+        world.meta.chunks[Math.floor(site.index / 256)] ||
+      !next.checks.some(
+        (c) => c.at === at && c.at >= Date.now() && c.ceiling > 0,
+      )
+    ) {
+      display({ ...state, world: next }, true);
+      if (el("world-status"))
+        el("world-status").textContent =
+          "Forecast updated. Review this hour before sharing.";
+      return;
+    }
+    const link = location.origin + "/#world-" + site.id + "-" + at;
+    const text =
+      "Geminids · " +
+      site.name +
+      ", " +
+      site.label +
+      " · " +
+      windowText(site.zone, at) +
+      " local time. Check the forecast before going out.\n" +
+      link;
+    try {
+      await navigator.clipboard.writeText(text);
+      output.textContent = "Copied the city, local hour and forecast link.";
+    } catch {
+      output.textContent = text;
+    }
+  } catch {
+    output.textContent =
+      "Couldn’t verify the forecast. Try again before sharing.";
+  }
+}
 async function select(
   p,
   day = startDay(Date.now()),
   replace = false,
   shared = null,
+  confirmed = false,
 ) {
-  if (!inside(p.lat, p.lon))
-    return message("This point is outside coverage. Try a town in India.");
+  if (p.zone) return selectWorld(p);
+  if (p.private && !replace && !confirmed) return locateCity(p);
+  if (!inside(p.lat, p.lon)) return message("Search for a nearby city.");
   const signal = controller();
   const site = { ...p, name: esc(p.name) };
   display(
@@ -964,6 +1174,14 @@ async function find() {
 }
 function current() {
   const { trip, page } = state;
+  if (
+    page === "world" &&
+    el("world-hour") &&
+    (Date.now() > state.at || Date.now() - state.world.oldest > 18 * 3600000)
+  ) {
+    render();
+    return false;
+  }
   if (!trip || ["dated", "outside"].includes(page)) return true;
   const now = Date.now();
   const validity = status(trip.n, trip.home.checks, now);
@@ -1005,6 +1223,8 @@ window.onpopstate = ({ state: i }) => {
   if (!Number.isInteger(i) || !stack[i]) return;
   active?.abort();
   state = stack[(index = i)];
+  if (state.page === "world-loading")
+    return selectWorld(state.site, state.at, true, state.sharedAt);
   if (state.trip) activate(state.trip);
   if (state.page === "loading")
     return select(state.site, state.day, true, state.shared);
@@ -1015,11 +1235,20 @@ window.onpopstate = ({ state: i }) => {
   if (current()) render();
 };
 document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && state.page === "world")
+    return selectWorld(state.site, state.at, true, state.sharedAt);
   if (!document.hidden) void recheck();
 });
 setInterval(current, 30000);
 panel.addEventListener("change", (e) => {
   if (!current()) return;
+  if (["world-date", "world-hour"].includes(e.target.id)) {
+    const id = e.target.id;
+    state.at = Number(e.target.value);
+    render();
+    el(id)?.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.id === "date") {
     const compare = state.page !== "home";
     return select(state.site, Number(e.target.value)).then(() => {
@@ -1042,6 +1271,10 @@ document.addEventListener("click", async (e) => {
   const a = b.dataset.act;
   if (a === "back") return history.back();
   if (!current()) return;
+  if (a === "world-share") return shareWorld();
+  if (a === "world-reset") return selectWorld(state.site, null, true);
+  if (a === "world-refresh")
+    return selectWorld(state.site, state.at, true, state.sharedAt);
   if (a === "gps") {
     b.disabled = true;
     message("Finding you… Your exact location stays on this device.");
@@ -1154,4 +1387,16 @@ async function followPlan(hash) {
 if (!redirectToMap) {
   opening(sky, showScreen);
   if (location.hash.startsWith("#g26")) void followPlan(location.hash);
+  if (location.hash.startsWith("#world-")) {
+    const plan = readWorldPlan(location.hash);
+    history.replaceState(0, "", location.pathname);
+    directoryWorld()
+      .then(({ cities }) => {
+        if (index !== 0 || input()?.value) return;
+        const site = cities.find((c) => c.id === plan?.id);
+        if (site) return selectWorld(site, plan.at, false, plan.at);
+        message("This link is invalid. Search for a city instead.");
+      })
+      .catch(() => message("The city list didn’t load. Try searching again."));
+  }
 }
