@@ -392,6 +392,54 @@ body[data-page="start"] .logo span {
   color: #101c37;
   background: #ede5d9;
 }
+#places-source {
+  display:block;
+  color:#c4cedd;
+  text-align:center;
+  font-size:13px;
+  margin:8px 0 0;
+}
+.search-area:has(#places-source button) #matches:not(:empty) {
+  margin-top: 44px;
+}
+#places-source button {
+  background: none;
+  border: 0;
+  padding: 5px;
+  font: inherit;
+  color: #ffe1a7;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#matches.google-results:not(:empty) {
+  padding:5px 5px 0;
+  scroll-padding-bottom:39px;
+  max-height:min(42svh,352px);
+}
+#matches.google-results button {
+  display:grid;
+  gap:2px;
+  padding:10px 14px;
+  justify-content:stretch;
+}
+#matches.google-results :is(b,small) {
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  overflow:hidden;
+  max-width:100%;
+  min-width:0;
+  text-align:left;
+}
+#matches.google-results small{font-size:14px}
+.places-credit{
+  position:sticky;
+  bottom:0;
+  display:flex;
+  background:#172239;
+  padding:10px 15px;
+  margin:5px -5px 0;
+  justify-content:flex-end;
+}
 #message[role="status"]:not(:empty) {
   padding: 9px;
   text-align: center;

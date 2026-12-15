@@ -1,8 +1,9 @@
 import { service } from "./planner-service.mjs";
 import { tiles } from "./planner-tiles.mjs";
+import { places } from "./places.mjs";
 
 export function plannerHandler(send = fetch) {
-  let active, request, image;
+  let active, request, image, search;
   return async function handle(req, res, key) {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -27,6 +28,7 @@ export function plannerHandler(send = fetch) {
     if (key !== active) {
       active = key;
       request = service(key, send);
+      search = places(key, send);
       image = tiles(key, send);
     }
     const path =
@@ -37,7 +39,10 @@ export function plannerHandler(send = fetch) {
         res.setHeader("Content-Type", mime);
         return res.end(bytes);
       }
-      if (req.method !== "POST" || !["/trip", "/outline"].includes(path))
+      if (
+        req.method !== "POST" ||
+        !["/trip", "/outline", "/places"].includes(path)
+      )
         return fail(405);
       if (
         h["x-night"] !== "1" ||
@@ -60,7 +65,10 @@ export function plannerHandler(send = fetch) {
       } catch {
         return fail(400);
       }
-      const value = await request(path.slice(1), data);
+      const value =
+        path === "/places"
+          ? await search(data)
+          : await request(path.slice(1), data);
       res.setHeader("Content-Type", "application/json");
       res.end(JSON.stringify(value));
     } catch (e) {

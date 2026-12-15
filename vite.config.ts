@@ -41,7 +41,7 @@ export default defineConfig({
     proxy: {
       ...(process.env.LIVE_FORECAST === "1"
         ? {
-            "^/data/(world/(forecast\\.json|[a-f0-9]{64}\\.bin)|local/[0-9]+-[0-9]+-wx-|forecast\\.json|wx-|areas/)":
+            "^/data/(world/(forecast\\.json|[a-f0-9]{64}\\.bin)|local/([0-9]+-[0-9]+|candidates)-wx-|forecast\\.json|wx-|areas/)":
               {
                 target: "https://geminids-phi.vercel.app",
                 changeOrigin: true,
@@ -73,6 +73,10 @@ export default defineConfig({
     },
   },
   define: {
+    __PLACES_ENABLED__:
+      !!loadEnv("production", process.cwd(), "GOOGLE_MAPS_SERVER_KEY")
+        .GOOGLE_MAPS_SERVER_KEY &&
+      (!process.env.VERCEL || process.env.ENABLE_PLACES === "1"),
     __PLANNER_ENABLED__:
       !!loadEnv("production", process.cwd(), "GOOGLE_MAPS_SERVER_KEY")
         .GOOGLE_MAPS_SERVER_KEY &&

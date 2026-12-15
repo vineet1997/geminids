@@ -457,8 +457,8 @@ async function begin() {
     here = await detail(snap.meta, at, origin);
     if (!here) throw Error("Missing land coverage");
     if (id === seq) {
-      context.ready();
       await scan({ fit: true });
+      context.ready();
     }
   } catch (e) {
     sky = null;
@@ -617,6 +617,7 @@ async function scan({ force = false, fit = false } = {}) {
     if (!available())
       throw Error("The forecast has expired. Reload for a fresh forecast.");
     if (!checked) {
+      context.progress?.("traffic");
       const current = await ask("outline", { from: origin, minutes: limit });
       bands.set(current.minutes, current);
       if (id !== seq) return;
@@ -624,6 +625,7 @@ async function scan({ force = false, fit = false } = {}) {
     }
     if (id !== seq) return;
     view.outline(checked.shape);
+    context.progress?.("sky");
     if (fit) view.fit();
     if (!roads.has(checked)) {
       const band = checked;
@@ -655,6 +657,7 @@ async function scan({ force = false, fit = false } = {}) {
       result.noGain = !result.picks.length;
     }
     busy = "Checking smaller roads near the best skies…";
+    context.progress?.("access");
     render();
     const enriched = await areas(result, network, checked.shape);
     if (id !== seq) return;

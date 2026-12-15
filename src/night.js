@@ -26,6 +26,7 @@ import {
 } from "./observing.mjs";
 import { showScreen } from "./analytics";
 import { openTravel } from "./open-travel.js";
+import { placeSearch } from "./place-search.js";
 import { get, extra } from "./data";
 import { inside, rating, timeUTC } from "./model";
 import {
@@ -347,12 +348,13 @@ function welcome() {
  <div class="search-area">
  <label for="query" class="sr">Where are you starting from?</label>
  <div class="searchbar"><i data-glyph="search" aria-hidden="true"></i>
- <input id="query" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false" autocomplete="off" placeholder="Search your city" aria-describedby="privacy" />
+ <input id="query" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false" autocomplete="off" maxlength="180" placeholder="${__PLACES_ENABLED__ ? "Address or place" : "Search your city"}" aria-describedby="privacy" />
  ${btn("gps", '<i data-glyph="locate-fixed" aria-hidden="true"></i>Use my location', "location")}</div>
- <div id="matches" role="listbox" aria-label="Matching towns"></div>
+ <div id="matches" role="listbox" aria-label="Matching places"></div>
+ ${__PLACES_ENABLED__ ? '<small id="places-source">Search text goes to Google Maps</small>' : ""}
  <div id="message" role="status"></div>
  </div>
- <small class="sr" id="privacy">You can also enter coordinates. Sky checks use regional data on this device. Optional drive checks send your starting point to Google Maps through our server.</small>
+ <small class="sr" id="privacy">${__PLACES_ENABLED__ ? "Address searches go to Google Maps through our server. " : ""}You can also enter coordinates. Sky checks use regional data on this device. Optional drive checks send your starting point to Google Maps through our server.</small>
  <button class="method" popovertarget="method">How we read the sky <span aria-hidden="true">＋</span></button>
  <div popover id="method"><button popovertarget="method" popovertargetaction="hide" aria-label="Close">×</button>
  <h2>A little dust, a lot of light.</h2>
@@ -834,6 +836,43 @@ let cities,
   options = [],
   focusIndex = 0,
   hidden = false;
+let places;
+function chooseMatch(item) {
+  if (!item) return;
+  if (item.placeId) return places.resolve(item);
+  return select(item);
+}
+function googleMatches(items, status) {
+  options = items;
+  focusIndex = 0;
+  const box = el("matches");
+  box.replaceChildren();
+  box.classList.toggle("google-results", !!items.length);
+  for (const [i, item] of items.entries()) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "opt" + i;
+    b.tabIndex = -1;
+    b.dataset.act = "pick-" + i;
+    b.setAttribute("role", "option");
+    const name = document.createElement("b"),
+      detail = document.createElement("small");
+    name.textContent = item.name;
+    detail.textContent = item.label;
+    b.append(name, detail);
+    box.append(b);
+  }
+  if (items.length) {
+    const credit = document.createElement("div");
+    credit.className = "places-credit";
+    credit.innerHTML =
+      '<img src="/google-maps.svg" height="16" alt="Google Maps">';
+    box.append(credit);
+  }
+  input().setAttribute("aria-expanded", String(!!items.length));
+  highlight();
+  message(status);
+}
 let active;
 function nightPicker(day) {
   const days = [12, 13, 14, 15].filter((d) => +timeUTC(d, 8) >= Date.now());
@@ -849,7 +888,7 @@ function directory() {
   loadingCities = get("world/india.json")
     .then((list) => {
       cities = [...extra, ...list];
-      if (input()) suggest();
+      if (input() && !places?.enabled) suggest();
     })
     .catch(() => {
       message(
@@ -862,6 +901,12 @@ function suggest() {
   if (!input()) return;
   const q = input().value.trim();
   const point = coordinates(q);
+  if (places?.enabled) {
+    if (!point && !hidden) return places.search(q);
+    places.cancel();
+    googleMatches([], "");
+    if (hidden) return;
+  }
   const invalid =
     point && (Math.abs(point.lat) > 90 || Math.abs(point.lon) > 180);
   if (
@@ -875,11 +920,11 @@ function suggest() {
     loadingWorld = directoryWorld()
       .then((d) => {
         worldCities = d.cities;
-        suggest();
+        if (!places?.enabled) suggest();
       })
       .catch(() => {
         worldFailed = true;
-        suggest();
+        if (!places?.enabled) suggest();
       })
       .finally(() => {
         loadingWorld = null;
@@ -935,19 +980,51 @@ document.addEventListener("pointerdown", (e) => {
 });
 function setupSearch() {
   const field = input();
+  places?.cancel();
+  options = [];
+  if (__PLACES_ENABLED__) {
+    field.placeholder = "Address or place";
+    el("places-source").textContent = "Search text goes to Google Maps";
+  }
+  places = __PLACES_ENABLED__
+    ? placeSearch(field, {
+        publish: googleMatches,
+        choose: select,
+        fallback() {
+          const source = el("places-source");
+          source.textContent = "City search only. ";
+          const retry = document.createElement("button");
+          retry.type = "button";
+          retry.textContent = "Retry Google Maps";
+          retry.onclick = () => {
+            setupSearch();
+            field.focus();
+          };
+          source.append(retry);
+          field.placeholder = "Search your city";
+          directory();
+          suggest();
+        },
+      })
+    : null;
   hidden = false;
   field.onfocus = () => {
-    directory();
+    if (!places?.enabled) directory();
     hidden = false;
     suggest();
   };
-  field.oninput = () => {
+  field.oninput = (event) => {
+    if (event.isComposing) {
+      places?.cancel();
+      return;
+    }
     worldFailed = false;
     hidden = false;
-    directory();
+    if (!places?.enabled) directory();
     suggest();
   };
   field.onkeydown = (e) => {
+    if (e.isComposing) return;
     if (e.key === "Escape") {
       e.preventDefault();
       hidden = true;
@@ -955,7 +1032,7 @@ function setupSearch() {
     }
     if (e.key === "Enter" && options.length) {
       e.preventDefault();
-      select(options[focusIndex]);
+      chooseMatch(options[focusIndex]);
     }
     if (["ArrowDown", "ArrowUp"].includes(e.key)) {
       e.preventDefault();
@@ -973,7 +1050,7 @@ function setupSearch() {
     }
   };
   if (field.value) {
-    directory();
+    if (!places?.enabled) directory();
     suggest();
   } else options = [];
 }
@@ -1445,6 +1522,7 @@ document.addEventListener("click", async (e) => {
   if (a === "world-refresh")
     return selectWorld(state.site, state.at, true, state.sharedAt);
   if (a === "gps") {
+    places?.cancel();
     b.disabled = true;
     message("Finding you… Your sky forecast is calculated on this device.");
     try {
@@ -1457,7 +1535,7 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
-  if (a.startsWith("pick-")) return select(options[Number(a.slice(5))]);
+  if (a.startsWith("pick-")) return chooseMatch(options[Number(a.slice(5))]);
   if (a === "retry")
     return select(
       state.site,

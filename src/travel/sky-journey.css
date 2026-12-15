@@ -1,0 +1,135 @@
+.sky-journey {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  font:
+    450 17px/1.35 "Source Sans 3",
+    sans-serif;
+  background: #081123;
+  color: #fff5df;
+  text-align: center;
+  container-type: size;
+}
+.sky-journey canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+.sky-journey button {
+  appearance: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  background: none;
+  border: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+.sky-journey .journey-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: absolute;
+  left: max(10px, 3vw);
+  top: max(env(safe-area-inset-top), 1.5vh);
+  font-size: 16px;
+  padding: 0 10px;
+}
+.journey-back span {
+  font: 28px/1 Arial;
+  margin-top: -3px;
+}
+.journey-heading {
+  position: absolute;
+  top: 10%;
+  left: 0;
+  right: 0;
+  padding: 0 16px;
+  text-shadow: 0 2px 15px #051027;
+}
+.journey-heading h2 {
+  color: inherit;
+  margin: 0;
+  font:
+    400 clamp(29px, min(7.6cqh, 9.2cqw), 74px)/1.09 "Tiro Devanagari Hindi",
+    serif;
+  letter-spacing: -0.035em;
+}
+.journey-heading p {
+  font: inherit;
+  font-size: clamp(16px, 2.42cqh, 22px);
+  margin: 1.8cqh auto 0;
+  max-width: 22em;
+}
+.journey-heading strong,
+.journey-heading em {
+  color: #ffd58b;
+  font: inherit;
+  font-weight: 600;
+}
+.journey-heading em {
+  color: #9df3de;
+}
+.journey-status,
+.journey-wait {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 13%;
+  display: grid;
+  place-content: center;
+  padding: 0 18px max(4px, env(safe-area-inset-bottom));
+  font-size: clamp(15px, 2.1cqh, 19px);
+  background: linear-gradient(transparent, #060c17 63%);
+  text-shadow: 0 1px 6px #040d1d;
+}
+.journey-wait[hidden] {
+  display: none;
+}
+.journey-wait {
+  display: block;
+  min-height: 0;
+  font-size: 15px;
+  padding-top: 10px;
+}
+.journey-wait button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sky-journey:has(.journey-wait:not([hidden])) .journey-status {
+  bottom: 42px;
+  min-height: 9%;
+  background: #060c17d9;
+}
+@container (max-height:530px) {
+  .journey-heading {
+    top: 5%;
+  }
+  .journey-heading h2 {
+    font-size: 6.8cqh;
+  }
+  .journey-heading p {
+    font-size: 14px;
+    max-width: 80%;
+  }
+  .journey-heading br {
+    display: none;
+  }
+  .sky-journey .journey-back {
+    font-size: 14px;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+  }
+  .journey-status,
+  .journey-wait {
+    font-size: 13px;
+    padding-left: 94px;
+    padding-right: 10px;
+  }
+}

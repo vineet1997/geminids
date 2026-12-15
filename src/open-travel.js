@@ -1,3 +1,5 @@
+import { skyJourney } from "./travel/sky-journey.js";
+
 // The location is handed to a same-origin document in memory. Nothing is
 // placed in the URL, browser history state, analytics or the invitation.
 export function openTravel({ onExit, ...context }) {
@@ -19,30 +21,28 @@ export function openTravel({ onExit, ...context }) {
   };
   const restore = () => {
     clearTimeout(watchdog);
+    journey.dispose();
     modal.close();
     modal.remove();
     onExit(exit);
   };
-  const fallback = document.createElement("div");
-  fallback.style.cssText =
-    "position:absolute;inset:0;display:grid;place-content:center;gap:1rem;text-align:center;background:#0a1322";
-  fallback.innerHTML =
-    "<p>Opening the drive map…</p><button>Back to your sky</button>";
-  fallback.querySelector("button").onclick = () => back();
-  const watchdog = setTimeout(() => {
-    fallback.querySelector("p").textContent = "The map is taking a while.";
-    const towns = document.createElement("button");
-    towns.textContent = "Compare nearby towns";
-    towns.onclick = () => back("towns");
-    fallback.append(towns);
-  }, 12000);
+  const journey = skyJourney({
+    back: () => back(),
+    towns: () => back("towns"),
+  });
+  frame.inert = true;
+  const watchdog = setTimeout(journey.slow, 12000);
   frame.plannerContext = {
     ...context,
     forecast: context.snapshot().catch(() => null),
     close: back,
+    progress: journey.progress,
     ready() {
+      if (!frame.inert) return;
       clearTimeout(watchdog);
-      fallback.remove();
+      journey.dispose();
+      frame.inert = false;
+      frame.focus();
     },
   };
   modal.addEventListener("cancel", (e) => {
@@ -52,7 +52,7 @@ export function openTravel({ onExit, ...context }) {
   history.pushState({ regionPlanner: true }, "");
   window.addEventListener("popstate", restore, { once: true });
   frame.src = "/travel.html";
-  modal.append(frame, fallback);
+  modal.append(frame, journey.element);
   document.body.append(modal);
   modal.showModal();
 }
