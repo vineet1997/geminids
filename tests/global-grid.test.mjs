@@ -11,6 +11,14 @@ import {
 import { ephemeris } from "../src/model.ts";
 import { mapsUrl } from "../src/world.mjs";
 import { worldView } from "../src/world-view.js";
+import {
+  groups,
+  layers,
+  rasterValue,
+  inspect,
+  measure,
+  watchChoice,
+} from "../src/sky-layers.mjs";
 
 const meta = {
   start: "2026-12-14T03:00:00Z",
@@ -107,4 +115,60 @@ test("reject packets that have the right length but wrong hash", async (t) => {
         ),
   );
   await assert.rejects(loadGrid(meta, "1-1"), /Unverified/);
+});
+
+test("all ten rasters match the pin inspector throughout a forecast", () => {
+  const { site, checks } = pinHours({ lat: 51.51, lon: -0.11 }, meta, tile);
+  assert.equal(new Set(Object.values(groups).flat()).size, 10);
+  let moonUp = false,
+    moonDown = false;
+  for (const c of checks) {
+    const f = inspect(site, c);
+    assert.equal(c.low, f.score);
+    assert.equal(f.cloud, Math.max(c.gfs, c.ifs));
+    if (c.moon > 0) {
+      moonUp = true;
+      assert.ok(f.moon > 0);
+    } else {
+      moonDown = true;
+      assert.equal(f.moon, 0);
+    }
+    const e = ephemeris(new Date(c.at));
+    for (const key of Object.values(groups).flat()) {
+      const v = rasterValue(
+        key,
+        tile,
+        site.lat,
+        site.lon,
+        (c.at - Date.parse(meta.start)) / 3600000,
+        e,
+      );
+      assert.ok(Math.abs(v - f[key]) < 1e-9, key);
+      assert.ok(Number.isFinite(layers[key].color(v)));
+      assert.doesNotMatch(measure(key, v), /NaN|undefined/);
+    }
+  }
+  assert.ok(moonUp && moonDown);
+  assert.equal(measure("score", 47), "4.7/10");
+});
+
+test("a pin retains its selected instant across zones, daylight and expired hours are never planned", () => {
+  const now = Date.parse(meta.start);
+  for (const zone of [
+    "Europe/London",
+    "Asia/Kathmandu",
+    "Pacific/Kiritimati",
+    "America/Los_Angeles",
+  ]) {
+    const { checks } = pinHours({ lat: 51.51, lon: -0.11 }, meta, tile, zone);
+    const dark = checks.find((c) => c.ceiling > 0);
+    const day = checks.find((c) => c.sun >= 0);
+    assert.equal(watchChoice(checks, dark.at, now).planAt, dark.at);
+    const { current, planAt, best } = watchChoice(checks, day.at, now);
+    assert.equal(current.at, day.at);
+    assert.ok(best.ceiling > 0);
+    assert.equal(planAt, best.at);
+    assert.notEqual(watchChoice(checks, dark.at, dark.at + 1).planAt, dark.at);
+    assert.equal(watchChoice(checks, day.at, Infinity).planAt, undefined);
+  }
 });

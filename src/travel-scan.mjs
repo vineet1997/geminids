@@ -59,7 +59,7 @@ export function scan(origin, sites, limit = radius) {
     }
     if (best) eligible.push(best);
   }
-  return { count: seen.size, results: shortlist(eligible) };
+  return { count: seen.size, results: shortlist(eligible), eligible };
 }
 export function cause(c) {
   if (c.split) return "split";

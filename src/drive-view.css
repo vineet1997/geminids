@@ -1,0 +1,106 @@
+.drive-entry {
+  margin: 16px 0;
+}
+.drive-check {
+  background: var(--gold);
+  color: var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 18px;
+  font-size: 17px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.drive-check:hover {
+  color: var(--paper);
+  background: var(--ink);
+}
+.drive-check span {
+  font-size: 21px;
+  line-height: 1;
+}
+.drive-entry small {
+  display: block;
+  margin-top: 7px;
+}
+.drive-entry details {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 14px;
+}
+.drive-entry summary {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 32px;
+  padding: 5px 0;
+}
+#panel[data-page="drives"] {
+  width: min(88%, 510px);
+  padding: 90px 0 56px;
+}
+#panel[data-page="drives"] h1 {
+  font-size: clamp(34px, 4.6vw, 50px);
+}
+#drive-result > p {
+  margin: 15px 0;
+  line-height: 1.42;
+}
+.drive-list {
+  padding: 0;
+  margin: 16px 0 10px;
+  list-style: none;
+  border-bottom: 1px solid var(--rule);
+}
+.drive-list li {
+  padding: 16px 0 6px;
+  border-top: 1px solid var(--rule);
+}
+.drive-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.drive-line strong {
+  font: 400 24px/1.25 var(--display);
+  overflow-wrap: anywhere;
+}
+.drive-line b {
+  font-size: 22px;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.drive-window {
+  color: var(--muted);
+  font-size: 16px;
+  margin-top: 2px;
+}
+.drive-road {
+  font-size: 16px;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.drive-road a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gold);
+  font-size: 15px;
+}
+.drive-source {
+  display: block;
+  font-size: 14px;
+}
+.drive-source span {
+  color: white;
+  font: 400 14px/1.45 var(--body);
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+.drive-notes {
+  color: var(--muted);
+  font-size: 15px;
+}

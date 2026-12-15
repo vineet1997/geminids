@@ -1,6 +1,7 @@
 import { assess, geometry, inside, weatherAt } from "./model";
 import { loadPoint, stale } from "./point";
 import { cause, scan, windows } from "./travel-scan.mjs";
+import { routePool } from "./drive-options.mjs";
 
 export function status(n, checks, now) {
   const first = checks.findIndex((c) => c.at >= now);
@@ -82,7 +83,7 @@ export async function travel(trip, signal) {
   });
   if (!response.ok) throw Error("Missing areas");
   const sites = candidates(await response.json(), n.file);
-  const { count, results } = scan(
+  const { count, results, eligible } = scan(
     { ...home, checks: home.checks.map((c, i) => (i < first ? null : c)) },
     sites,
   );
@@ -113,6 +114,18 @@ export async function travel(trip, signal) {
   };
   return {
     areas,
+    pool: routePool(eligible, results).map(
+      ({ id, name, lat, lon, checks }) => ({
+        id,
+        name,
+        lat,
+        lon,
+        zone: "Asia/Kolkata",
+        series: home.checks
+          .map((c, i) => ({ at: c.at, home: c, low: checks[i].low }))
+          .slice(first),
+      }),
+    ),
     count,
     grid: {
       n: 241,

@@ -29,7 +29,7 @@ export function countdown(at, now = Date.now()) {
   );
 }
 
-export function comparison({ site, result: r, world }, btn) {
+export function comparison({ site, result: r, world }, btn, driveAction = "") {
   const intro = `<div class="kicker">From ${safe(site.name)} · Night of ${day(r.night)}</div>`;
   const next = r.next
     ? btn(
@@ -95,7 +95,7 @@ export function comparison({ site, result: r, world }, btn) {
  <p class="home-ceiling">Best at home · <b>${home}</b></p>
  <canvas width="800" height="600" id="world-overview" role="img" aria-label="Area locations, north up. Numbered markers correspond to the towns in the list."></canvas></div>
  <div><div class="travel-hint">${soon ? "These windows start soon. Check the drive first." : "Choose an area to plan your watch"}</div>${cards}
- <p class="travel-note">Straight-line distances · Local times at each town<br>${r.count.toLocaleString("en")} towns checked within 350 km</p>${next}${foot}</div></div>`;
+ <p class="travel-note">Straight-line distances · Local times at each town<br>${r.count.toLocaleString("en")} towns checked within 350 km</p>${driveAction}${next}${foot}</div></div>`;
 }
 
 export function drawOverview(canvas, { points, edges, scale, labels }) {

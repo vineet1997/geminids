@@ -1,5 +1,7 @@
 import { distance } from "./nearby.ts";
-import { rating, ephemeris, assess, defaults } from "./model.ts";
+import { ephemeris, assess, defaults } from "./model.ts";
+import { opportunity, routePool } from "./drive-options.mjs";
+export { opportunity };
 import { radius, shortlist } from "./travel-scan.mjs";
 import {
   digest,
@@ -162,32 +164,6 @@ export function packsAround(site) {
       keys.add(((x + 36) % 36) + "-" + y);
   return [...keys];
 }
-export function opportunity(hours, homeBest) {
-  let choice = null;
-  for (let i = 1; i < hours.length; i++) {
-    const a = hours[i - 1],
-      b = hours[i];
-    if (b.at - a.at !== hour) continue;
-    const credible = (c) => {
-      const baseline = Math.max(homeBest, c.home.high);
-      return (
-        c.low >= 30 &&
-        c.low >= baseline + 5 &&
-        rating(c.low) !== rating(baseline)
-      );
-    };
-    if (!credible(a) || !credible(b)) continue;
-    const floor = Math.min(a.low, b.low),
-      best = a.low >= b.low ? a : b;
-    if (
-      !choice ||
-      floor > choice.floor ||
-      (floor === choice.floor && best.low > choice.best.low)
-    )
-      choice = { floor, best, first: a.at };
-  }
-  return choice;
-}
 function options(rows, zone) {
   const fmt = new Intl.DateTimeFormat("en-GB", {
     timeZone: zone,
@@ -346,7 +322,7 @@ export async function discover(
               Math.min(series[i].low, series[i - 1].low),
             );
         const choice = opportunity(series, reference.low);
-        if (choice) candidates.push({ ...place, ...choice });
+        if (choice) candidates.push({ ...place, ...choice, series });
         count++;
         if (performance.now() - last > 16) {
           await new Promise((r) => setTimeout(r, 0));
@@ -382,7 +358,7 @@ export async function discover(
       !rows.some((c) => c.at === p.first + hour)
     )
       continue;
-    const { best, first, floor, ...area } = p;
+    const { best, first, floor, series, ...area } = p;
     areas.push({
       site: area,
       chosen,
@@ -396,8 +372,14 @@ export async function discover(
     ...areas.map((a) => a.first - hour / 2),
   );
   const overview = areas.length ? locator(site, areas, packs, code) : null;
+  const pool = routePool(
+    candidates,
+    results,
+    (p) => !rejected.has(p.id) && plausible(site, p, country),
+  );
   return {
     ...base,
+    pool,
     expires,
     areas,
     count,

@@ -115,8 +115,8 @@ export function worldView(state, ui, now) {
     <div class="night-choices city-plan"><h2>${preparation}</h2>
     <p>${c.low < 30 ? (Math.max(c.gfs, c.ifs) > 70 ? "Skip the alarm. If there’s a break in the clouds, look up away from streetlights." : "Skip the alarm. Try a short watch somewhere with a wide view, away from streetlights.") : "Find a wide view away from lamps. Give your eyes 20–30 minutes to adjust, then take in the whole sky."}</p>
     ${relative}
-    ${site.areaKey ? destinationTools(site, c.night, ui.provider) : btn("world-find", "Compare skies in nearby towns")}
-    <div class="world-tools">${btn("world-map", "Explore the map", "text")}
+    ${site.areaKey ? destinationTools(site, c.night, ui.provider) : typeof __PLANNER_ENABLED__ !== "undefined" && __PLANNER_ENABLED__ ? btn("travel-map", "Find a better sky") + "<small>Explore by drive time · Google Maps gets your start</small>" : btn("world-find", "Compare skies in nearby towns")}
+    <div class="world-tools">${btn("world-map", "Explore the sky", "text")}
     ${site.private ? btn("pin-maps", (ui.mapsIcon ?? "") + "Open pin in Google Maps ↗", "text pin-maps") : btn("world-share", site.areaKey ? "Share this plan" : c.low < 30 ? "Share this forecast" : "Share this viewing hour", "text")}</div>
     <div id="world-status" role="status"></div>
     ${btn("outside", "Try the shooting star puzzle", "text")}</div></div>

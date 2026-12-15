@@ -6,25 +6,17 @@ import { roads } from "./map.ts";
 import { distance } from "./nearby.ts";
 import { get } from "./data.ts";
 import { directoryWorld, localDate, mapsUrl } from "./world.mjs";
-import { provider } from "./icons";
-import { loadGrid, cellKey, mapScore, pinHours } from "./global-grid.mjs";
+import { icon } from "./icons";
+import { loadGrid, cellKey, pinHours } from "./global-grid.mjs";
 
-const palette = [
-  [39, 35, 66],
-  [76, 65, 126],
-  [48, 102, 135],
-  [24, 149, 138],
-  [85, 204, 176],
-  [224, 248, 160],
-];
-const colors = Array.from({ length: 101 }, (_, i) => {
-  const k = Math.min(4, Math.floor(i / 20)),
-    w = i / 20 - k;
-  return [
-    ...palette[k].map((v, j) => v * (1 - w) + palette[k + 1][j] * w),
-    255,
-  ];
-});
+import { markup, evidence } from "./sky-controls.js";
+import {
+  layers,
+  rasterValue,
+  inspect,
+  measure,
+  watchChoice,
+} from "./sky-layers.mjs";
 const coasts = new Map();
 function coast(x, y) {
   const key = x + "-" + y;
@@ -83,13 +75,42 @@ async function land(ctx, bounds, project) {
       );
     }
   await Promise.all(tasks);
-  ctx.globalCompositeOperation = "destination-in";
+
   ctx.fill("evenodd");
 }
-function scoreLayer(meta, at, onError) {
-  const e = ephemeris(new Date(at)),
-    hour = (at - Date.parse(meta.start)) / 3600000;
-  class Score extends L.GridLayer {
+
+function skyLayer(meta, at, onError) {
+  let key = "score",
+    hour,
+    e;
+  const live = new Set();
+  function paint(canvas) {
+    const { frame, pixels, xs, ys, data, ctx, mask } = canvas.sky;
+    const color = layers[key].color;
+    for (let j = 0; j < ys.length; j++) {
+      const lat = ys[j];
+      for (let i = 0; i < xs.length; i++) {
+        const lon = xs[i],
+          tile = data.get(cellKey(lat, lon));
+        if (tile)
+          pixels[j * xs.length + i] = color(
+            rasterValue(key, tile, lat, lon, hour, e),
+          );
+      }
+    }
+    ctx.putImageData(frame, 0, 0);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(mask, 0, 0);
+  }
+  class Sky extends L.GridLayer {
+    show(nextKey, time) {
+      const next = (time - Date.parse(meta.start)) / 3600000;
+      if (key === nextKey && (next === hour || key === "sky")) return;
+      key = nextKey;
+      hour = next;
+      e = ephemeris(new Date(time));
+      for (const tile of live) paint(tile);
+    }
     createTile(coords, done) {
       const canvas = document.createElement("canvas");
       const n = coords.z <= 8 ? 128 : 64;
@@ -104,37 +125,46 @@ function scoreLayer(meta, at, onError) {
       for (const lat of ys) for (const lon of xs) keys.add(cellKey(lat, lon));
       keys.delete(null);
       const data = new Map();
-      Promise.all(
-        [...keys].map(async (key) => data.set(key, await loadGrid(meta, key))),
-      )
-        .then(async () => {
+      const mask = document.createElement("canvas");
+      mask.width = mask.height = n;
+      Promise.all([
+        land(
+          mask.getContext("2d"),
+          L.latLngBounds(pos(0, 0), pos(n, n)),
+          (lat, lon) =>
+            L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lon), z).subtract(base),
+        ),
+        ...[...keys].map(async (k) => data.set(k, await loadGrid(meta, k))),
+      ])
+        .then(() => {
           if (!canvas.isConnected) return;
           const frame = ctx.createImageData(n, n);
-          for (const [j, lat] of ys.entries())
-            for (const [i, lon] of xs.entries()) {
-              const tile = data.get(cellKey(lat, lon));
-              if (tile)
-                frame.data.set(
-                  colors[mapScore(tile, lat, lon, hour, e)],
-                  4 * (j * n + i),
-                );
-            }
-          ctx.putImageData(frame, 0, 0);
-          await land(ctx, L.latLngBounds(pos(0, 0), pos(n, n)), (lat, lon) =>
-            L.CRS.EPSG3857.latLngToPoint(L.latLng(lat, lon), z).subtract(base),
-          );
+          canvas.sky = {
+            frame,
+            pixels: new Uint32Array(frame.data.buffer),
+            xs,
+            ys,
+            data,
+            ctx,
+            mask,
+          };
+          paint(canvas);
+          live.add(canvas);
           done(undefined, canvas);
         })
         .catch((err) => {
+          if (!canvas.isConnected) return;
           onError();
           done(err, canvas);
         });
       return canvas;
     }
   }
-  return new Score({ keepBuffer: 1, updateWhenIdle: true });
+  const layer = new Sky({ keepBuffer: 0, updateWhenIdle: true });
+  layer.on("tileunload", ({ tile }) => live.delete(tile));
+  layer.show(key, at);
+  return layer;
 }
-
 function townNames(map, cities, pins) {
   const group = L.layerGroup().addTo(map);
   function refresh() {
@@ -161,6 +191,7 @@ function townNames(map, cities, pins) {
         overlap(p.y) ||
         p.x < margin ||
         p.y < 16 ||
+        (p.y < 80 && p.x < margin + 210) ||
         p.x > w - margin ||
         p.y > h - 20 ||
         (p.y > h - 88 && p.x < 300 + margin) ||
@@ -197,25 +228,27 @@ const clock = (zone, at) =>
     hour12: true,
     timeZoneName: "shortOffset",
   });
-export function openSky({ world, site, at }, plan) {
+
+export function openSky({ world, site, at, result }, plan) {
   const { meta, oldest } = world;
-  const start = world.checks.find((c) => c.at === at);
-  if (!start) return;
+  const timeline = world.checks.filter((c) => c.at >= Date.now());
+  let index = timeline.findIndex((c) => c.at === at);
+  if (index < 0) return;
   const box = document.createElement("dialog");
   box.className = "near-sky";
-  box.setAttribute("aria-label", "Nearby viewing conditions");
-  box.innerHTML = `<header><button class="close-sky" aria-label="Back to forecast" autofocus>←</button><div><h2>Nearby skies</h2><span></span></div>
- <div class="sky-ramp">Viewing score<div>0<i></i>10</div></div></header>
- <div class="sky-window"><div class="sky-map" role="region" aria-label="Viewing scores. Pan with the arrow keys and check the centre."></div>
- <div class="sky-actions"><button class="recenter">Recenter</button><button class="center-pin">Check centre</button><button class="streets" aria-pressed="false">Roads</button></div>
- <div class="sky-error" role="status"></div></div>
- <footer><div class="sky-readout" aria-live="polite"></div>
- <div class="pin-actions" hidden><button class="pin-plan primary">See best hours</button><a target="_blank" rel="noopener noreferrer">${provider("maps")}Google Maps ↗</a></div>
- <details><summary>About the map</summary><p>Brighter greens mean better viewing at the same instant. We use the lower of two cloud scores, with haze, visibility, sky glow, moonlight, twilight and shower height. Sky glow cells are about 1 km across. Weather samples are 0.25° apart. Pin clocks are approximate near borders.</p>
- <p>Check access and local conditions yourself. Coastlines are approximate. Turning on roads sends map areas to OpenFreeMap. The Google Maps link shares the selected coordinates with Google.</p>
- <p>NOAA · <a href="https://www.ecmwf.int/en/forecasts/datasets/open-data">ECMWF</a> adapted © 2026 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://djlorenz.github.io/astronomy/lp/">Lorenz 2025</a> · <a href="https://www.naturalearthdata.com/">Natural Earth</a> · <a href="https://www.geonames.org/">GeoNames</a></p></details></footer>`;
+  box.setAttribute("aria-label", "Explore the sky");
+  box.innerHTML = markup;
   const q = (s) => box.querySelector(s);
-  q("header span").textContent = clock(site.zone, at);
+  const picker = q(".sky-picker select"),
+    track = q(".sky-track input"),
+    play = q(".sky-play"),
+    read = q(".sky-readout"),
+    actions = q(".pin-actions"),
+    bestButton = q(".pin-best"),
+    planButton = q(".pin-plan"),
+    why = q(".sky-why"),
+    details = q("#sky-evidence"),
+    google = q(".sky-google");
   document.body.append(box);
   box.showModal();
   const origin = [site.lat, site.lon];
@@ -229,16 +262,15 @@ export function openSky({ world, site, at }, plan) {
   L.control.zoom({ position: "topright" }).addTo(map);
   L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
   const error = (text) => (q(".sky-error").textContent = text);
-  const read = q(".sky-readout"),
-    actions = q(".pin-actions");
-  const output = (value, title, detail) => {
-    read.innerHTML = `<strong>${score(value)}<small>/10</small></strong><div><b></b><p></p></div>`;
-    q(".sky-readout b").textContent = title;
-    q(".sky-readout p").textContent = detail;
-  };
-  const layer = scoreLayer(meta, at, () =>
+  const loading = "Loading sky data…";
+  const layer = skyLayer(meta, at, () =>
     error("Part of this map couldn’t load. Close and retry."),
-  ).addTo(map);
+  );
+  layer.once("loading", () => error(loading));
+  layer.once("load", () => {
+    if (q(".sky-error").textContent === loading) error("");
+  });
+  layer.addTo(map);
   map.createPane("roads").style.zIndex = 350;
   const streets = roads(() => error("Roads unavailable."), true);
   let credit;
@@ -258,11 +290,7 @@ export function openSky({ world, site, at }, plan) {
       credit.remove();
     }
   };
-  directoryWorld()
-    .then(({ cities }) => {
-      if (box.open) townNames(map, cities, () => [home, pin]);
-    })
-    .catch(() => error("City names unavailable."));
+
   const marker = (pos, cl) =>
     L.marker(pos, {
       interactive: false,
@@ -270,37 +298,168 @@ export function openSky({ world, site, at }, plan) {
       icon: L.divIcon({ className: cl, iconSize: [18, 18] }),
     }).addTo(map);
   const home = marker(origin, "sky-start");
+  const towns = [];
   let pin,
-    ticket = 0;
+    ticket = 0,
+    playback,
+    pending,
+    expired = false;
+  const base = { site, checks: world.checks, land: true };
+  let selection = base;
+  const wrap = (p) => [
+    p.lat,
+    p.lon + 360 * Math.round((map.getCenter().lng - p.lon) / 360),
+  ];
+  const time = () => timeline[index].at;
   const valid = () =>
-    box.open && Date.now() <= at && Date.now() - oldest <= 18 * 3600000;
-  function reset() {
-    if (!valid()) return fresh();
-    ticket++;
-    pin?.remove();
-    actions.hidden = true;
-    map.setView(origin, 9);
-    map.fire("pinchange");
-    output(start.low, site.name, "Tap the map to compare a spot at this hour.");
+    box.open && !expired && Date.now() - oldest <= 18 * 3600000;
+  function pause() {
+    clearInterval(playback);
+    playback = undefined;
+    play.setAttribute("aria-label", "Play forecast");
+    play.innerHTML = icon("play");
+    read.setAttribute("aria-live", "polite");
   }
-  reset();
-  q(".recenter").onclick = reset;
-  q(".close-sky").onclick = () => box.close();
-  map.on("moveend", () =>
-    home.setLatLng([
-      site.lat,
-      site.lon + 360 * Math.round((map.getCenter().lng - site.lon) / 360),
-    ]),
-  );
-  async function select(pos) {
-    if (!valid()) return;
+  function update() {
+    if (!valid()) return fresh();
+    const now = Date.now(),
+      at = time();
+    if (at < now) return fresh();
+    const key = picker.value,
+      info = layers[key];
+    const { site: target, checks, land: landPoint } = selection ?? base;
+    const { current: c, best, planAt } = watchChoice(checks, at, now);
+    const f = c && inspect(target, c);
+    const stamp = clock(target.zone, at);
+    track.value = index;
+    track.setAttribute("aria-valuetext", stamp);
+    q("time").textContent = stamp;
+    q(".sky-prev").disabled = index <= +track.min;
+    q(".sky-next").disabled = index >= +track.max;
+    play.disabled = track.max === track.min;
+    q(".sky-ramp i").style.background = info.gradient;
+    q(".sky-ramp span").textContent = info.left;
+    q(".sky-ramp span:last-child").textContent = info.right;
+    q(".sky-help").textContent = info.help;
+    layer.show(key, at);
+    actions.hidden = google.hidden = true;
+    if (!details.hidden) evidence(q, meta, target, selection && c, f);
+    if (!selection) return;
+    if (!c) {
+      read.textContent = "Outside the shower dates here. Try another hour.";
+      return;
+    }
+    const isHome = selection === base;
+    const km = distance(site, target);
+    const place = !landPoint
+      ? "Possibly over water"
+      : isHome || target.areaKey
+        ? target.name
+        : (km < 1 ? "Under 1" : Math.round(km)) + " km from " + site.name;
+    const context =
+      c.sun >= -12
+        ? "Too light to watch"
+        : c.radiant <= 0
+          ? "Radiant below horizon"
+          : c.label;
+    read.innerHTML = `<strong>${score(c.low)}<small>/10</small></strong><div><b></b><p></p></div>`;
+    q(".sky-readout b").textContent = place + " · " + context;
+    q(".sky-readout p").textContent =
+      key !== "score"
+        ? info.name + " · " + measure(key, f[key])
+        : !landPoint
+          ? "Check the coastline before choosing a spot."
+          : isHome
+            ? "Tap the map to compare a spot at this hour."
+            : site.name +
+              " · " +
+              measure("score", timeline[index].low) +
+              " at the same instant";
+    if (!isHome) {
+      google.hidden = false;
+      google.href = mapsUrl(target);
+    }
+    if (!landPoint || !planAt) return;
+    actions.hidden = false;
+    const canJump = best && timeline.some((row) => row.at === best.at);
+    bestButton.hidden =
+      !canJump || best.at === at || (c.ceiling > 0 && c.low === best.low);
+    if (canJump) {
+      bestButton.textContent =
+        "Best · " +
+        localDate(target.zone, best.at) +
+        " · " +
+        measure("score", best.low);
+      bestButton.onclick = () =>
+        seek(timeline.findIndex((row) => row.at === best.at));
+    }
+    const original = isHome && at === initial;
+    planButton.textContent = original
+      ? "Back to plan"
+      : planAt === at
+        ? "Plan this hour"
+        : "Plan best hour";
+    planButton.onclick = () => {
+      if (!valid() || planAt < Date.now()) return fresh();
+      box.close();
+      if (original) return;
+      plan(
+        target.areaKey || isHome
+          ? target
+          : {
+              lat: target.lat,
+              lon: target.lon,
+              name: "Map pin",
+              private: true,
+            },
+        planAt,
+      );
+    };
+  }
+  const initial = at;
+  function seek(next, auto = false) {
+    if (!auto) pause();
+    index = Math.max(+track.min, Math.min(+track.max, next));
+    if (index === +track.max) pause();
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(update);
+  }
+  track.max = timeline.length - 1;
+  track.oninput = () => seek(+track.value);
+  q(".sky-prev").onclick = () => seek(index - 1);
+  q(".sky-next").onclick = () => seek(index + 1);
+  picker.onchange = () => seek(index);
+  play.onclick = () => {
+    if (playback) return pause();
+    if (index === +track.max) seek(+track.min);
+    read.setAttribute("aria-live", "off");
+    play.setAttribute("aria-label", "Pause forecast");
+    play.innerHTML =
+      '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20"><path d="M7 4v12M13 4v12" stroke="currentColor" stroke-width="3"/></svg>';
+    playback = setInterval(() => seek(index + 1, true), 1000);
+  };
+  why.onclick = () => {
+    pause();
+    details.hidden = !details.hidden;
+    why.setAttribute("aria-expanded", String(!details.hidden));
+    if (!details.hidden) {
+      update();
+      details.scrollTop = 0;
+      details.focus({ preventScroll: true });
+    }
+  };
+
+  async function select(pos, area) {
+    if (!valid()) return fresh();
+    pause();
     const task = ++ticket;
     const { lat, lng: lon } = pos.wrap(),
       key = cellKey(lat, lon);
     pin?.remove();
     pin = marker(pos, "sky-point");
     map.fire("pinchange");
-    actions.hidden = true;
+    selection = null;
+    update();
     if (!key) {
       read.textContent =
         "Outside coverage. Choose a point from 65° S to below 75° N.";
@@ -313,50 +472,111 @@ export function openSky({ world, site, at }, plan) {
         onLand(lat, lon),
       ]);
       if (task !== ticket || !valid()) return;
-      const point = { lat, lon, name: "Map pin", private: true };
-      const { site: target, checks } = pinHours(point, meta, tile);
-      const c = checks.find((r) => r.at === at);
-      if (!c) {
-        read.textContent = "Outside the local dates for this shower.";
-        return;
-      }
-      const km = distance(site, point);
-      output(
-        c.low,
-        landPoint
-          ? `${km < 1 ? "Under 1" : Math.round(km)} km from ${site.name} (${score(start.low)}/10) · ${c.label}`
-          : "This pin may be over water. Check the coastline.",
-        `${clock(target.zone, at)} · Cloud ${Math.round(c.gfs)}% / ${Math.round(c.ifs)}% · Visibility ${c.vis.toFixed(1)} km · ${Math.round(c.temp)}°C`,
-      );
-      actions.hidden = false;
-      q(".pin-plan").hidden = !landPoint;
-      q(".pin-actions a").href = mapsUrl(point);
-      q(".pin-plan").onclick = () => {
-        if (!valid()) return;
-        box.close();
-        plan(point);
-      };
+      const point = area ?? { lat, lon, name: "Map pin", private: true };
+      const forecast = pinHours(point, meta, tile, area?.zone);
+      if (area) forecast.site = { ...area, mag: forecast.site.mag };
+      selection = { ...forecast, land: landPoint };
+      update();
     } catch {
-      if (task === ticket && valid())
+      if (task === ticket && valid()) {
+        selection = null;
         read.textContent =
           "Couldn’t verify this point. Tap again or try another spot.";
+      }
     }
   }
+  function reset() {
+    if (!valid()) return fresh();
+    pause();
+    ticket++;
+    pin?.remove();
+    pin = undefined;
+    map.setView(origin, 9);
+    map.fire("pinchange");
+    selection = base;
+    update();
+  }
+  q(".recenter").onclick = reset;
+  q(".close-sky").onclick = () => box.close();
   map.on("click", (ev) => select(ev.latlng));
   q(".center-pin").onclick = () => select(map.getCenter());
-  const resize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+  for (const { site: town } of result?.areas ?? []) {
+    const tag = document.createElement("span");
+    tag.textContent = town.name;
+    const mark = L.marker(wrap(town), {
+      title: town.name,
+      alt: town.name,
+      icon: L.divIcon({
+        className: "sky-destination",
+        html: tag,
+        iconSize: [0, 0],
+      }),
+    }).addTo(map);
+    mark.on("click", () => select(mark.getLatLng(), town));
+    towns.push({ town, mark });
+    const jump = document.createElement("button");
+    jump.textContent = town.name;
+    jump.onclick = () => {
+      const pos = L.latLng(wrap(town));
+      map.setView(pos, 9);
+      select(pos, town);
+    };
+    q(".sky-towns").append(jump);
+  }
+  map.on("moveend", () => {
+    home.setLatLng(wrap(site));
+    for (const { town, mark } of towns) mark.setLatLng(wrap(town));
+  });
+  directoryWorld()
+    .then(({ cities }) => {
+      if (box.open)
+        townNames(map, cities, () => [home, pin, ...towns.map((t) => t.mark)]);
+    })
+    .catch(() => error("City names unavailable."));
+  const resize = new ResizeObserver(() => {
+    map.invalidateSize({ animate: false });
+    if (pin && map.hasLayer(pin)) {
+      const { x, y } = map.latLngToContainerPoint(pin.getLatLng());
+      const size = map.getSize();
+      if (x < 18 || x > size.x - 18 || y < 74 || y > size.y - 75)
+        map.panTo(pin.getLatLng(), { animate: false });
+    }
+  });
   resize.observe(q(".sky-map"));
   function fresh() {
-    if (valid()) return;
-    if (!box.open) return;
-    layer.remove();
-    actions.hidden = true;
-    read.textContent =
-      "This forecast has expired. Go back to choose a current hour.";
+    if (!box.open || expired) return;
+    if (document.hidden) pause();
+    const now = Date.now(),
+      first = timeline.findIndex((c) => c.at >= now);
+    if (!valid() || first < 0) {
+      expired = true;
+      pause();
+      layer.remove();
+      actions.hidden = google.hidden = details.hidden = why.hidden = true;
+      for (const el of box.querySelectorAll(
+        ".sky-time button,.sky-time input,.sky-picker select,.sky-actions button,.sky-towns button",
+      ))
+        el.disabled = true;
+      read.textContent =
+        "This forecast has expired. Go back for an updated outlook.";
+      return;
+    }
+    if (result && now >= result.expires && towns.length) {
+      for (const { mark } of towns) mark.remove();
+      towns.length = 0;
+      q(".sky-towns").replaceChildren();
+    }
+    if (+track.min !== first) {
+      track.min = first;
+      seek(Math.max(index, first));
+    }
   }
+  update();
   const timer = setInterval(fresh, 15000);
   document.addEventListener("visibilitychange", fresh);
   box.onclose = () => {
+    pause();
+    cancelAnimationFrame(pending);
     clearInterval(timer);
     document.removeEventListener("visibilitychange", fresh);
     resize.disconnect();

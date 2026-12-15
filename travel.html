@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Geminids · Find a better sky</title>
+    <link rel="icon" href="geminids.svg" />
+    <meta name="referrer" content="no-referrer" />
+    <script type="module">
+      if (window.frameElement?.plannerContext) import("/src/travel/live.js");
+      else location.replace("/");
+    </script>
+  </head>
+  <body data-step="home">
+    <main>
+      <section id="visual" aria-label="Your night sky">
+        <div id="atlas" class="maparea" hidden>
+          <div
+            id="map"
+            aria-label="Viewing conditions around your starting point. Tap any point to compare."
+          ></div>
+          <div class="toolbar">
+            <div class="seg">
+              <button id="skyView" aria-pressed="true">Sky</button
+              ><button id="satView" aria-pressed="false">Satellite</button>
+            </div>
+            <button class="glass" id="time"></button>
+          </div>
+          <div id="zoom">
+            <button id="plus" aria-label="Zoom in">+</button
+            ><button id="minus" aria-label="Zoom out">−</button
+            ><button id="fit" aria-label="Show the whole drive area"></button>
+          </div>
+          <div id="key">
+            <div id="legend">
+              <div class="zone-key">Search area</div>
+              <span>Harder</span><i id="ramp"></i><span>Better</span>
+            </div>
+          </div>
+          <div id="credits" class="credit">
+            <img src="/google-maps.svg" alt="Google Maps" /><span
+              id="copyright"
+            ></span
+            ><a
+              class="road-source"
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener"
+              >© OpenStreetMap</a
+            >
+          </div>
+        </div>
+        <div id="scene">
+          <canvas id="skyline"></canvas>
+          <div class="branding">
+            <img src="geminids.svg" width="34" alt="" />Geminids
+          </div>
+          <div id="sceneCopy"></div>
+        </div>
+      </section>
+      <section id="pane">
+        <div id="nav"></div>
+        <div id="content" aria-live="polite">Loading your night sky…</div>
+      </section>
+    </main>
+    <dialog id="sheet" aria-labelledby="title"></dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

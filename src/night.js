@@ -10,6 +10,7 @@ import {
   windowText,
 } from "./world.mjs";
 import { worldView } from "./world-view.js";
+import { driveAction, checkDrives } from "./drive-view.js";
 import { comparison, drawOverview, countdown } from "./world-options.js";
 import { distance } from "./nearby";
 import {
@@ -24,6 +25,7 @@ import {
   readPlan,
 } from "./observing.mjs";
 import { showScreen } from "./analytics";
+import { openTravel } from "./open-travel.js";
 import { get, extra } from "./data";
 import { inside, rating, timeUTC } from "./model";
 import {
@@ -341,7 +343,7 @@ function nightChoice(action, sceneName, title, detail) {
 function welcome() {
   return `<div class="kicker">Worldwide <span aria-hidden="true">✦</span> 12–16 December 2026</div>
  <h1 tabindex="-1">The Geminids</h1>
- <p class="promise">Find your best hour for shooting stars. Compare nearby towns if you’re up for a trip.</p>
+ <p class="promise">Find your best hour for shooting stars. See where a drive could give you a better view.</p>
  <div class="search-area">
  <label for="query" class="sr">Where are you starting from?</label>
  <div class="searchbar"><i data-glyph="search" aria-hidden="true"></i>
@@ -350,7 +352,7 @@ function welcome() {
  <div id="matches" role="listbox" aria-label="Matching towns"></div>
  <div id="message" role="status"></div>
  </div>
- <small class="sr" id="privacy">You can also enter coordinates. Your exact location stays on this device. We request regional data.</small>
+ <small class="sr" id="privacy">You can also enter coordinates. Sky checks use regional data on this device. Optional drive checks send your starting point to Google Maps through our server.</small>
  <button class="method" popovertarget="method">How we read the sky <span aria-hidden="true">＋</span></button>
  <div popover id="method"><button popovertarget="method" popovertargetaction="hide" aria-label="Close">×</button>
  <h2>A little dust, a lot of light.</h2>
@@ -358,7 +360,7 @@ function welcome() {
  <p>For each hour we check cloud, haze, visibility, sky glow, moonlight, twilight and the shower’s height. We show the lower of two forecast scores. Even a perfect sky can’t guarantee a sighting.</p>
  <small>NOAA · ECMWF · 2025 Lorenz light atlas</small>
  <p>Opening footage from <a href="https://www.youtube.com/watch?v=rtT6NL4Sb0c" target="_blank" rel="noopener">Geminids pre-maximum 2026 December 12/13</a> by Javor Kac, Skies of Slovenia (Creative Commons Attribution, CC BY). We combined the meteors, cut the waits, reframed the sky and adjusted the colour. The film doesn’t predict how many you’ll see.</p>
- <p>Search a <a href="https://www.geonames.org/">GeoNames</a> city or enter latitude, longitude. The sky atlas covers 65° south to just below 75° north. Your device checks your point using regional data. Opening a pin in Google Maps sends Google its coordinates. Vercel Analytics excludes searches, coordinates and invitation text.</p></div>`;
+ <p>Search a <a href="https://www.geonames.org/">GeoNames</a> city or enter latitude, longitude. The sky atlas covers 65° south to just below 75° north. Your device checks your point using regional data. Exploring by drive time sends your start through our server to Google Maps and loads regional road tiles from OpenFreeMap. Drive checks also send the destinations to Google Maps. Saving a travel area keeps its map reference on this device. Vercel Analytics excludes searches, coordinates and invitation text.</p></div>`;
 }
 function resources(town, area) {
   const { maps, airbnb, hotels, region } = travelLinks(
@@ -442,7 +444,17 @@ function render(adjusting = false) {
         '<p role="status" id="world-progress">Checking nearby towns for two hours of better viewing on the same night.</p>';
       break;
     case "world-places":
-      html = comparison(state, btn);
+      html = comparison(state, btn, driveAction(state));
+      break;
+    case "drives":
+      html =
+        head("From " + esc(state.site.name), "What can you reach?") +
+        '<div id="drive-result" role="status">' +
+        (state.checking
+          ? "<p>Checking traffic and the hours left to watch…</p>"
+          : driveAction(state, true)) +
+        "</div>" +
+        link("back", "Back to sky comparison");
       break;
     case "world-missing":
       html =
@@ -571,7 +583,7 @@ function render(adjusting = false) {
       <div class="night-choices watch-paths" role="group" aria-labelledby="watch-prompt">
       <h2 id="watch-prompt">Choose your next step</h2>
       ${nightChoice(covered ? "outside" : "local", "terrace", covered ? "Try the sky puzzle" : "Plan to watch at home", covered ? "Trace the meteors indoors" : "When and where to look")}
-      ${nightChoice("places", "hills", covered ? limits.cloud[1] : limits[home.reason][1], "See where you could travel")}
+      ${__PLANNER_ENABLED__ ? nightChoice("travel-map", "hills", "Find a better sky", "Explore by drive time · Google Maps gets your start") : nightChoice("places", "hills", covered ? limits.cloud[1] : limits[home.reason][1], "See where you could travel")}
       </div></div>
       <div class="receipts">${fresh}${city ? '<div class="mobile-light">' + overlay.innerHTML + "</div>" : ""}${evidence()}</div>`;
       break;
@@ -613,6 +625,7 @@ function render(adjusting = false) {
             ),
           )
           .join("")}</div>` +
+        driveAction(state) +
         '<div class="home-reference">' +
         note(
           "At home · " +
@@ -1214,11 +1227,49 @@ async function find() {
     if (!signal.aborted) display({ ...state, page: "missing" }, true);
   }
 }
+async function compareDrives() {
+  const signal = controller();
+  const next = { ...state, page: "drives", checking: true };
+  display(next, state.page === "drives");
+  next.checking = false;
+  const target = el("drive-result");
+  try {
+    const { html, expires } = await checkDrives(next, signal);
+    if (signal.aborted || next !== state || !current()) return;
+    target.innerHTML = html;
+    target.dataset.expires = String(expires);
+    const timer = setTimeout(
+      () => {
+        if (next === state) current();
+      },
+      Math.max(0, expires - Date.now()) + 1,
+    );
+    signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+  } catch {
+    if (signal.aborted || next !== state) return;
+    target.innerHTML =
+      "<p>Drive times are unavailable. You can still compare skies and open directions from a town’s plan.</p>" +
+      driveAction(state, true);
+  }
+}
 function current() {
   const { trip, page } = state;
-  if (page === "world-places" && Date.now() >= state.result.expires) {
+  if (
+    (page === "world-places" || (page === "drives" && state.result)) &&
+    Date.now() >= state.result.expires
+  ) {
+    active?.abort();
     display({ ...state, page: "world-missing" }, true);
     return false;
+  }
+  if (page === "drives") {
+    const target = el("drive-result");
+    if (target && Date.now() >= Number(target.dataset.expires)) {
+      delete target.dataset.expires;
+      target.innerHTML =
+        "<p>Check again to see what’s still within reach.</p>" +
+        driveAction(state, true);
+    }
   }
   if (page === "world-places")
     for (const label of panel.querySelectorAll("[data-countdown]"))
@@ -1286,6 +1337,8 @@ window.onpopstate = ({ state: i }) => {
   if (current()) render();
 };
 document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && state.page === "drives" && state.world)
+    return current();
   if (document.querySelector("dialog.near-sky[open]")) return;
   if (!document.hidden && state.page === "world-places") return current();
   if (!document.hidden && state.page === "world")
@@ -1323,6 +1376,44 @@ document.addEventListener("click", async (e) => {
   const a = b.dataset.act;
   if (a === "back") return history.back();
   if (!current()) return;
+  if (
+    a === "drives" &&
+    ["places", "world-places", "drives"].includes(state.page)
+  )
+    return compareDrives();
+  if (a === "travel-map" && __PLANNER_ENABLED__) {
+    const global = state.page === "world";
+    const site = global ? state.site : state.trip.home;
+    const checks = global ? state.world.checks : site.checks;
+    const at = global
+      ? state.at
+      : checks[localHourFor(state.trip, state.hour)].at;
+    return openTravel({
+      origin: {
+        name: site.private ? "Your start" : site.name,
+        lat: site.lat,
+        lon: site.lon,
+        zone: site.zone || "Asia/Kolkata",
+      },
+      at,
+      checks: checks.map(({ at, low }) => ({ at, low })),
+      nextNight: global
+        ? nightOptions(checks, Date.now()).find(
+            (n) => n.winner.at > at + 12 * 3600000,
+          )?.winner.at
+        : null,
+      snapshot: () =>
+        import("./world.mjs").then((m) =>
+          m.worldSnapshot(AbortSignal.timeout(15000)),
+        ),
+      screen: showScreen,
+      onExit(mode) {
+        if (!current()) return;
+        if (mode === "towns") return global ? findWorld() : find();
+        if (mode === "local" && !global) return go("plan", { area: null });
+      },
+    });
+  }
   if (a === "world-find") return findWorld();
   if (a === "world-next" && state.result?.next)
     return findWorld(true, state.result.next.at);
@@ -1339,7 +1430,7 @@ document.addEventListener("click", async (e) => {
     try {
       const { openSky } = await import("./nearby-sky.js");
       if (state === saved && current())
-        openSky(state, (point) => selectWorld(point));
+        openSky(state, (point, at) => selectWorld(point, at));
     } catch {
       if (el("world-status"))
         el("world-status").textContent =
@@ -1355,7 +1446,7 @@ document.addEventListener("click", async (e) => {
     return selectWorld(state.site, state.at, true, state.sharedAt);
   if (a === "gps") {
     b.disabled = true;
-    message("Finding you… Your exact location stays on this device.");
+    message("Finding you… Your sky forecast is calculated on this device.");
     try {
       const p = await locate(navigator.geolocation);
       if (b.isConnected) await select(p);
