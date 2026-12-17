@@ -1,0 +1,60 @@
+name: Retain three weather forecasts
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Archive and remove eligible weather after verification
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: [Publish global sky tiles]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency: geminids-tiles
+jobs:
+  weather:
+    if: github.repository == 'vineet1997/geminids' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            .github/retention
+            public/data/world/forecast.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m unittest discover -s .github/retention
+          python -m pip install boto3==1.40.60
+      - name: Inspect snapshots and verify backup
+        id: inspect
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT: ${{ vars.R2_ACCOUNT_ID }}
+          MODE: ${{ (github.event_name == 'workflow_run' || inputs.apply) && 'archive' || 'inspect' }}
+        run: python .github/retention/weather.py "$MODE"
+      - uses: actions/upload-artifact@v4
+        if: steps.inspect.outputs.saved == 'yes'
+        id: backup
+        with:
+          name: expired-weather
+          path: backup/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+      - name: Recheck live references, prune and verify remaining objects
+        if: success() && steps.backup.outputs.artifact-id != ''
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT: ${{ vars.R2_ACCOUNT_ID }}
+          BACKUP_ID: ${{ steps.backup.outputs.artifact-id }}
+        run: python .github/retention/weather.py prune
